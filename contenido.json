@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-19",
+ "actualizado": "2026-12-16",
  "config": {
   "brou_titular": "Schulz Paul y/o Huerta Alejandro",
   "brou_cuenta": "110859722-00001",
@@ -17,9 +17,15 @@
  },
  "noticias": [
   {
+   "fecha": "2026-12-16",
+   "texto": "Rosario, del 1 al 7. Mercedes, del 8 al 14. El Carmen, del 15 al 21. Rocha, del 22 al 28.",
+   "accion": "encuentros",
+   "titulo": "Carpa en febrero 2027"
+  },
+  {
    "fecha": "2026-09-28",
-   "texto": "Ya puedes ver las 5 noches de la Carpa en Salto.",
-   "accion": "predicas",
+   "texto": "Ya puedes ver las 5 noches de la Carpa en Salto: están en Eventos, en Anteriores.",
+   "accion": "encuentros",
    "titulo": "Mensajes de Salto 2026"
   },
   {
@@ -1316,11 +1322,8 @@
  ],
  "en": {
   "Mensajes de Salto 2026": "Sermons from Salto 2026",
-  "Ya puedes ver las 5 noches de la Carpa en Salto.": "You can now watch the 5 nights of the tent in Salto.",
   "Campañas evangelísticas 2026": "Evangelistic campaigns 2026",
   "Mira el resumen de las campañas de este año por todo el país.": "Look at the summary of this year's campaigns throughout the country.",
-  "Carpa Salto 2026": "Salto Tent 2026",
-  "22 al 26 de setiembre": "September 22 to 26",
   "Eventos": "Events",
   "Mensajes": "Sermons",
   "Escucha las charlas más destacadas": "Listen to the most watched talks",
@@ -1393,18 +1396,29 @@
   "Misioneros": "Missionaries",
   "Familias que llevan el evangelio": "Families taking the gospel",
   "Hermanos en el Mundo": "Believers around the world",
-  "Ora por las asambleas de cada país": "Pray for the assemblies in each country"
+  "Ora por las asambleas de cada país": "Pray for the assemblies in each country",
+  "Carpa Febrero 2027": "February 2027 Tent",
+  "Febrero 2027": "February 2027",
+  "1 al 28 de febrero": "February 1 to 28",
+  "4 ciudades": "4 cities",
+  "Rosario: 1 al 7 de febrero\nMercedes: 8 al 14 de febrero\nEl Carmen: 15 al 21 de febrero\nRocha: 22 al 28 de febrero": "Rosario: February 1 to 7\nMercedes: February 8 to 14\nEl Carmen: February 15 to 21\nRocha: February 22 to 28",
+  "Quiero anotarme": "I want to sign up",
+  "Rosario, Mercedes, El Carmen y Rocha": "Rosario, Mercedes, El Carmen and Rocha",
+  "Carpa en febrero 2027": "The tent in February 2027",
+  "Rosario, del 1 al 7. Mercedes, del 8 al 14. El Carmen, del 15 al 21. Rocha, del 22 al 28.": "Rosario, February 1 to 7. Mercedes, February 8 to 14. El Carmen, February 15 to 21. Rocha, February 22 to 28.",
+  "Ya puedes ver las 5 noches de la Carpa en Salto: están en Eventos, en Anteriores.": "You can now watch the 5 nights of the tent in Salto: they are in Events, under Past.",
+  "1 al 28 de febrero · 4 ciudades": "February 1 to 28 · 4 cities"
  },
  "push_historial": [],
  "inicio": [
   {
    "id": "eventos",
-   "sub": "22 al 26 de setiembre",
+   "sub": "Rosario, Mercedes, El Carmen y Rocha",
    "foto": "carpa",
    "link": "",
    "pill": "Eventos",
    "accion": "eventos",
-   "titulo": "Carpa Salto 2026",
+   "titulo": "Carpa Febrero 2027",
    "visible": true
   },
   {
@@ -1554,8 +1568,12 @@
   }
  ],
  "cambios": {},
- "ocultos": [],
- "ocultos_nombres": {},
+ "ocultos": [
+  "tab.evento:salto 2026"
+ ],
+ "ocultos_nombres": {
+  "tab.evento:salto 2026": "Pestaña Salto 2026"
+ },
  "galeria_ocultas": [
   "https://iqmfcreqirwhlxgldvig.supabase.co/storage/v1/object/public/galeria/app/1793342250169-9k11ox.jpg"
  ],
@@ -1563,6 +1581,22 @@
   {
    "f": "https://iqmfcreqirwhlxgldvig.supabase.co/storage/v1/object/public/galeria/app/1793342250169-9k11ox.jpg",
    "m": "https://iqmfcreqirwhlxgldvig.supabase.co/storage/v1/object/public/galeria/app/1793342250169-9k11ox.jpg"
+  }
+ ],
+ "eventos_extra": [
+  {
+   "id": "feb2027",
+   "titulo": "Carpa Febrero 2027",
+   "fechas": "1 al 28 de febrero",
+   "hora": "",
+   "lugar": "4 ciudades",
+   "foto": "carpa_afuera",
+   "texto": "Rosario: 1 al 7 de febrero\nMercedes: 8 al 14 de febrero\nEl Carmen: 15 al 21 de febrero\nRocha: 22 al 28 de febrero",
+   "boton_texto": "Quiero anotarme",
+   "boton_accion": "whatsapp",
+   "boton_link": "",
+   "boton_numero": "",
+   "noches": []
   }
  ]
 }

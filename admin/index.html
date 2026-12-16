@@ -410,6 +410,12 @@ function textosATraducir() {
   Object.entries(datos.textos && typeof datos.textos === 'object' ? datos.textos : {}).forEach(([k, t]) => { if (!TEXTOS_SIN_INGLES.has(k)) add(t); });
   // Anteriores: las ciudades de cada año (las palabras de búsqueda no se traducen).
   (Array.isArray(datos.anteriores) ? datos.anteriores : []).forEach((a) => { if (a && typeof a === 'object') add(a.titulo); });
+  // Eventos agregados (eventos_extra): si no van acá, al guardar desde el panel se pierde su inglés. La pestaña va sin "Carpa" adelante.
+  (Array.isArray(datos.eventos_extra) ? datos.eventos_extra : []).forEach((e) => {
+    if (!e || typeof e !== 'object') return;
+    add(e.titulo); add(String(e.titulo || '').trim().replace(/^carpa\s+/i, '')); add(e.fechas); add(e.lugar); add([e.fechas, e.lugar].filter((t) => String(t || '').trim()).join(' · ')); add(e.texto); add(e.boton_texto);
+    (Array.isArray(e.noches) ? e.noches : []).forEach((x) => add(x && x.titulo));
+  });
   (Array.isArray(datos.paginas) ? datos.paginas : []).forEach((p) => { add(p.titulo); (Array.isArray(p.bloques) ? p.bloques : []).forEach((b) => { add(b.texto); add(b.cita); }); });
   return [...new Set(xs)];
 }
