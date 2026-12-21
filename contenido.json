@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-16",
+ "actualizado": "2026-12-21T18:22:19-03:00",
  "config": {
   "brou_titular": "Schulz Paul y/o Huerta Alejandro",
   "brou_cuenta": "110859722-00001",
@@ -37,6 +37,24 @@
  ],
  "iglesias": [
   {
+   "id": "antoniopolis",
+   "ciudad": "Antoniópolis (La Paloma)",
+   "nombre": "Campamento Alfa",
+   "direccion": "Rocha y calle 8 - Antoniópolis (La Paloma), Rocha",
+   "telefonos": [
+    {
+     "num": "091 443 266",
+     "wa": "59891443266",
+     "tel": "+59891443266"
+    }
+   ],
+   "reuniones": "Miércoles\n18:30 hs. Estudio Bíblico\nViernes\n20:00 hs. Reunión de Adolescentes\nDomingo\n15:30 hs. Culto Familiar",
+   "fotos": [],
+   "lat": -34.6245061,
+   "lng": -54.1547132,
+   "aprox": true
+  },
+  {
    "id": "arrieta",
    "ciudad": "Arrieta",
    "nombre": "Iglesia Cristiana Evangélica",
@@ -48,7 +66,7 @@
      "tel": "+59898797857"
     }
    ],
-   "reuniones": "Miércoles:\n19:30 hs. Reunión de oración y estudio bíblico\nSábados (2dos de cada mes):\nReunión de adolescentes\nSábados (1er y 3er de cada mes):\nReunión de jóvenes\nDomingos\n11:30 hs. Escuela Dominical\n18:00 hs. Reunión de Santa Cena\n19:00 hs. Reunión de predicación",
+   "reuniones": "Miércoles\n19:30 hs. Reunión de oración y estudio bíblico\nSábados (2dos de cada mes)\nReunión de adolescentes\nSábados (1er y 3er de cada mes)\nReunión de jóvenes\nDomingo\n11:30 hs. Escuela Dominical\n18:00 hs. Reunión de Santa Cena\n19:00 hs. Reunión de predicación",
    "fotos": [
     "arrieta-1.jpg"
    ],
@@ -68,7 +86,7 @@
      "tel": "+59896102668"
     }
    ],
-   "reuniones": "Domingo:\n15:30 hs. Escuelita Dominical\n17:30 hs. Cena del Señor y Reunión General\nSábado (1 vez al mes):\nReunión de damas\nSábado (Semana por medio):\nReunión de adolescentes",
+   "reuniones": "Sábado (1 vez al mes)\nReunión de damas\nSábado (semana por medio)\nReunión de adolescentes\nDomingo\n15:30 hs. Escuelita Dominical\n17:30 hs. Cena del Señor y Reunión General",
    "fotos": [
     "barros-blancos-1.jpg",
     "barros-blancos-2.jpg"
@@ -89,7 +107,7 @@
      "tel": "+59895065260"
     }
    ],
-   "reuniones": "Martes\n18:00 hs. Grupo de conexión de damas\nMiércoles\n19:30 hs. Reunión de Oración\nJueves\n19:30 hs. Reunión de Hombres\nSábados\n16:00 hs. Actividad de niños\n17:30 hs. Reunión de Adolescentes y jóvenes\nDomingo\n18:00 hs. Reunión General*\n*En verano 10:00am",
+   "reuniones": "Martes\n18:00 hs. Grupo de conexión de damas\nMiércoles\n19:30 hs. Reunión de Oración\nJueves\n19:30 hs. Reunión de Hombres\nSábado\n16:00 hs. Actividad de niños\n17:30 hs. Reunión de Adolescentes y jóvenes\nDomingo\n18:00 hs. Reunión General*\n*En verano, 10:00 hs.",
    "fotos": [
     "carmelo-1.jpg"
    ],
@@ -109,7 +127,7 @@
      "tel": "+59895734028"
     }
    ],
-   "reuniones": "Domingo\n18:30 hs. Reunión Central\nJueves\n19:30 hs. Reunión de Estudio y Oración\nSábado\n15:30 hs. Reunión de niños y adolescentes\n19:30 hs. Reunión de Jóvenes",
+   "reuniones": "Jueves\n19:30 hs. Reunión de Estudio y Oración\nSábado\n15:30 hs. Reunión de niños y adolescentes\n19:30 hs. Reunión de Jóvenes\nDomingo\n18:30 hs. Reunión Central",
    "fotos": [],
    "lat": -34.874937,
    "lng": -56.271029,
@@ -127,7 +145,7 @@
      "tel": "+59899872918"
     }
    ],
-   "reuniones": "Martes:\n19:00 hs. Reunión de Adolescentes\nMiércoles:\n19:30 hs. Reunión de estudio bíblico y oración\nJueves:\n19:30 hs. Reunión de Hombres (cada 15 días)\nSábado:\n11:30 hs. Escuela bíblica para niños (en Uruguay)\n16:30 hs. Escuela bíblica para niños (en Brasil)\n20:00 hs. Reunión de Jóvenes\nDomingo:\n19:30 hs. Cena del Señor\n20:30 hs. Reunion general",
+   "reuniones": "Martes\n19:00 hs. Reunión de Adolescentes\nMiércoles\n19:30 hs. Reunión de estudio bíblico y oración\nJueves\n19:30 hs. Reunión de Hombres (cada 15 días)\nSábado\n11:30 hs. Escuela bíblica para niños (en Uruguay)\n16:30 hs. Escuela bíblica para niños (en Brasil)\n20:00 hs. Reunión de Jóvenes\nDomingo\n19:30 hs. Cena del Señor\n20:30 hs. Reunión general",
    "fotos": [
     "chuy-1.jpg"
    ],
@@ -177,8 +195,10 @@
      "tel": "+59899221881"
     }
    ],
-   "reuniones": "Domingo\n10:00 hs. Culto principal\nMiércoles\n19:00 hs. Reunión de oración y estudio bíblico\nSábado\nNiños, adolescentes y jóvenes",
-   "fotos": [],
+   "reuniones": "Miércoles\n19:00 hs. Reunión de oración y estudio bíblico\nSábado\nNiños, adolescentes y jóvenes\nDomingo\n10:00 hs. Culto principal",
+   "fotos": [
+    "https://raw.githubusercontent.com/carpadelencuentro/carpadelencuentro.github.io/main/fotos/iglesias/ciudad-de-la-costa-1.jpg"
+   ],
    "lat": -34.856311,
    "lng": -56.010973,
    "aprox": true
@@ -213,7 +233,7 @@
      "tel": "+59895473839"
     }
    ],
-   "reuniones": "Miércoles:\n19:30 hs. Reunión de Oración y Estudio Bíblico\nViernes (uno cada mes, a definir):\n19:30 hs. Reunión de hombres\nSábados (2dos de cada mes):\n16:30 hs. Reunión de damas\nSábados (3eros de cada mes):\n18:00 hs. Reunión de Adolescentes\nDomingos:\n09:30 hs. Cena del Señor y Reunión Principal\n11:30 hs. Escuela Bíblica",
+   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración y Estudio Bíblico\nViernes (uno cada mes, a definir)\n19:30 hs. Reunión de hombres\nSábados (2dos de cada mes)\n16:30 hs. Reunión de damas\nSábados (3eros de cada mes)\n18:00 hs. Reunión de Adolescentes\nDomingo\n09:30 hs. Cena del Señor y Reunión Principal\n11:30 hs. Escuela Bíblica",
    "fotos": [
     "colon-1.jpg",
     "colon-2.jpg"
@@ -246,7 +266,7 @@
    "id": "ecilda-paullier",
    "ciudad": "Ecilda Paullier",
    "nombre": "Iglesia Cristiana Evangélica",
-   "direccion": "Pedro Digiovanangelio 505 - Ecilda Paulier, San José",
+   "direccion": "Pedro Digiovanangelio 505 - Ecilda Paullier, San José",
    "telefonos": [
     {
      "num": "099 194 690",
@@ -254,7 +274,7 @@
      "tel": "+59899194690"
     }
    ],
-   "reuniones": "Martes\n20:00 hs. Reunión de oración por Meet.\nViernes\n18:00 hs. Reunión de adolescentes\nSábados\n16:00 hs. Estudio bíblico de camas cada dos semanas.\nDomingos\n10:00 hs. Escuela Bíblica\n18:00 hs. Cena del Señor\n19:00 hs. Reunión general",
+   "reuniones": "Martes\n20:00 hs. Reunión de oración por Meet.\nViernes\n18:00 hs. Reunión de adolescentes\nSábado\n16:00 hs. Estudio bíblico de damas cada dos semanas.\nDomingo\n10:00 hs. Escuela Bíblica\n18:00 hs. Cena del Señor\n19:00 hs. Reunión general",
    "fotos": [
     "ecilda-paullier-1.jpg"
    ],
@@ -286,7 +306,7 @@
    "id": "juan-lacaze",
    "ciudad": "Juan Lacaze",
    "nombre": "Iglesia Cristiana Evangélica \"Busca a Dios\"",
-   "direccion": "Dionisio Acosta esq. Gardel, Barrio Charrua - Juan Lacaze, Colonia",
+   "direccion": "Dionisio Acosta esq. Gardel, Barrio Charrúa - Juan Lacaze, Colonia",
    "telefonos": [
     {
      "num": "098 928 862",
@@ -360,8 +380,10 @@
      "tel": "+59899221881"
     }
    ],
-   "reuniones": "Domingo\n16:00 hs. Culto principal\nViernes\n19:00 hs. Reunión de Oracion y Estudio Bíblico",
-   "fotos": [],
+   "reuniones": "Viernes\n19:00 hs. Reunión de Oración y Estudio Bíblico\nDomingo\n16:00 hs. Culto principal",
+   "fotos": [
+    "https://raw.githubusercontent.com/carpadelencuentro/carpadelencuentro.github.io/main/fotos/iglesias/la-union-1.jpg"
+   ],
    "lat": -34.878295,
    "lng": -56.140456,
    "aprox": false
@@ -404,7 +426,7 @@
      "tel": "+59822276004"
     }
    ],
-   "reuniones": "Domingo\n10:00 hs. Niños y adolescentes\n19:30 hs.Reunión General\nMiércoles\n20:00 hs. Reunión de Estudio y oración.\nJueves\n20:00hs. Reunión de adolescentes\nViernes\n20:00 hs. Reunión de Jóvenes\nwww.icemanga.com\nResplandorcontenidos",
+   "reuniones": "Miércoles\n20:00 hs. Reunión de Estudio y oración.\nJueves\n20:00 hs. Reunión de adolescentes\nViernes\n20:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Niños y adolescentes\n19:30 hs. Reunión General",
    "fotos": [
     "manga-1.jpg"
    ],
@@ -416,7 +438,7 @@
    "id": "marindia",
    "ciudad": "Marindia",
    "nombre": "Iglesia Cristiana en Marindia",
-   "direccion": "Mburucuya Solar 1 manzana 102 - Marindia, Canelones",
+   "direccion": "Mburucuyá Solar 1 manzana 102 - Marindia, Canelones",
    "telefonos": [
     {
      "num": "094 691 915",
@@ -424,7 +446,7 @@
      "tel": "+59894691915"
     }
    ],
-   "reuniones": "Miercoles\n19:30 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Adolescentes\nSabado\n10:00 hs. Escuelita de niños\nDomingos\n10:00 hs. Cena del Señor y Reunión Central",
+   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Adolescentes\nSábado\n10:00 hs. Escuelita de niños\nDomingo\n10:00 hs. Cena del Señor y Reunión Central",
    "fotos": [
     "marindia-1.jpg"
    ],
@@ -436,7 +458,7 @@
    "id": "mercedes",
    "ciudad": "Mercedes",
    "nombre": "Iglesia Cristiana Evangélica",
-   "direccion": "Tomas Gómez esq. Ferrería - Mercedes, Soriano Colmán esq. Romero - Mercedes, Soriano",
+   "direccion": "Tomás Gómez esq. Ferrería - Mercedes, Soriano",
    "telefonos": [
     {
      "num": "099 967 519",
@@ -444,7 +466,7 @@
      "tel": "+59899967519"
     }
    ],
-   "reuniones": "Jueves\n20:00 hs. Reunión de oración y estudio Bíblico\nSábado\n10:00 hs. Escuela Bíblica\n17:00 hs. Reunión de Adolescentes\n19:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Discipulado y clase adultos\n18:00 hs. Cena del Señor\n19:00 hs. Reunión Familiar",
+   "reuniones": "Jueves\n20:00 hs. Reunión de oración y estudio Bíblico\nSábado\n10:00 hs. Escuela Bíblica\n17:00 hs. Reunión de Adolescentes\n19:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Discipulado y clase adultos\n18:00 hs. Cena del Señor\n19:00 hs. Reunión Familiar\nOtra dirección: Colmán esq. Romero",
    "fotos": [
     "mercedes-1.jpg",
     "mercedes-2.jpg"
@@ -455,7 +477,7 @@
   },
   {
    "id": "piriapolis",
-   "ciudad": "Piriapolis",
+   "ciudad": "Piriápolis",
    "nombre": "Iglesia Cristiana Evangélica",
    "direccion": "Gral. Urquiza 48, Entre Chacabuco y Ayacucho - Piriápolis, Maldonado",
    "telefonos": [
@@ -465,7 +487,7 @@
      "tel": "+59898436772"
     }
    ],
-   "reuniones": "Jueves\n20:00 hs. Reunión de estudio Bíblico.\nSábado\n17:00 hs. Escuelita Bíblica .\n19:00 hs. Reunión de Adolescentes.\nDomingo\n10:00 hs. Cena del Señor y Reunión general.",
+   "reuniones": "Jueves\n20:00 hs. Reunión de estudio Bíblico.\nSábado\n17:00 hs. Escuelita Bíblica.\n19:00 hs. Reunión de Adolescentes.\nDomingo\n10:00 hs. Cena del Señor y Reunión general.",
    "fotos": [
     "piriapolis-1.jpg"
    ],
@@ -485,7 +507,7 @@
      "tel": "+59894410613"
     }
    ],
-   "reuniones": "Domingo\n10:30 hs. Escuela Dominical\n17:30 hs. Cena del Señor\n19:00 hs. Predicación del evangelio\nMartes\n20:00 hs. Oración y Estudio\nJueves\n19:30 hs. Reunión de adolescentes\nSábado\n19:30 hs. Reunión de familia (1er sábado del mes)\n17:00 hs. Reunión de damas (2do sábado del mes)",
+   "reuniones": "Martes\n20:00 hs. Oración y Estudio\nJueves\n19:30 hs. Reunión de adolescentes\nSábado\n17:00 hs. Reunión de damas (2do sábado del mes)\n19:30 hs. Reunión de familia (1er sábado del mes)\nDomingo\n10:30 hs. Escuela Dominical\n17:30 hs. Cena del Señor\n19:00 hs. Predicación del evangelio",
    "fotos": [
     "progreso-1.jpg"
    ],
@@ -505,7 +527,7 @@
      "tel": "+59898113536"
     }
    ],
-   "reuniones": "Domingo\n10:00 hs. Cena del Señor y Reunión general\nSábado\n16:00 hs. Escuela Bíblica\nMiércoles\n20:00 hs. Reunión de Oración",
+   "reuniones": "Miércoles\n20:00 hs. Reunión de Oración\nSábado\n16:00 hs. Escuela Bíblica\nDomingo\n10:00 hs. Cena del Señor y Reunión general",
    "fotos": [
     "reducto-1.jpg"
    ],
@@ -525,7 +547,7 @@
      "tel": "+59899873669"
     }
    ],
-   "reuniones": "Martes\n20:00 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Estudio Bíblico\nSábados\n18:00 hs. Reunión de Adolescentes\n20:30 hs. Reunión de Jóvenes\nDomingo\n10:15 hs. Culto Familiar\n19:00 hs. Reunión Central y Cena del Señor\nAntoniopolis - Campamento Alfa\nReferentes:\nRoberto Puñales; Sehila Pereyra\nHijos: Eliza\nChristopher Baum; Regina Baum\nHijos: Rafael, Eloisa, Felipe y Eleana\nDirección del Salón:\nRocha y calle 8 - Antoniópolis (La Paloma), Rocha\nContacto: 091 443 266\nReuniones:\nMiercoles\n18:30 hs. Estudio Bíblico\nViernes\n20:00 hs. Reunión de Adolescentes\nDomingo\n15:30 hs. Culto Familiar",
+   "reuniones": "Martes\n20:00 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Estudio Bíblico\nSábado\n18:00 hs. Reunión de Adolescentes\n20:30 hs. Reunión de Jóvenes\nDomingo\n10:15 hs. Culto Familiar\n19:00 hs. Reunión Central y Cena del Señor",
    "fotos": [
     "rocha-1.jpg",
     "rocha-2.jpg"
@@ -546,7 +568,7 @@
      "tel": "+59899333617"
     }
    ],
-   "reuniones": "Miércoles\n16:00 hs. Estudio bíblico - Damas\nJueves\n19:30 hs. Reunión de Oración\nSábado\n10:30 hs. Escuela Bíblica\n18:30 hs. Reunión de jovenes\nDomingo\n9:30 hs. Cena del Señor\n10:30 hs Reunión Familiar\nEn construcción...",
+   "reuniones": "Miércoles\n16:00 hs. Estudio bíblico - Damas\nJueves\n19:30 hs. Reunión de Oración\nSábado\n10:30 hs. Escuela Bíblica\n18:30 hs. Reunión de jóvenes\nDomingo\n09:30 hs. Cena del Señor\n10:30 hs. Reunión Familiar",
    "fotos": [
     "rosario-1.jpg",
     "rosario-2.jpg"
@@ -567,7 +589,7 @@
      "tel": "+59898561656"
     }
    ],
-   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico\nSábado\n16:00 hs. Actividad con Niños\n18:00 hs. Adolescentes y jóvenes\nDomingo\n9:45 am. Cena del Señor - Reunión General",
+   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico\nSábado\n16:00 hs. Actividad con Niños\n18:00 hs. Adolescentes y jóvenes\nDomingo\n09:45 hs. Cena del Señor - Reunión General",
    "fotos": [
     "salto-1.jpg"
    ],
@@ -602,7 +624,7 @@
      "tel": "+59898562055"
     }
    ],
-   "reuniones": "Jueves\n19:00 hs Ministerio y oración\nSábado\n16:00 hs. Escuela Bíblica\n19:00 hs. Reunión juvenil\nSegundos Sábados de cada mes, reunión de damas.\nDomingo\n09:30 hs. Cena del Señor\n10.30 hs. Reunión general",
+   "reuniones": "Jueves\n19:00 hs. Ministerio y oración\nSábado\n16:00 hs. Escuela Bíblica\n19:00 hs. Reunión juvenil\nSegundos sábados de cada mes, reunión de damas.\nDomingo\n09:30 hs. Cena del Señor\n10:30 hs. Reunión general",
    "fotos": [
     "san-jose-1.jpg"
    ],
@@ -632,9 +654,9 @@
   },
   {
    "id": "tacuarembo-barrio-la-cruz",
-   "ciudad": "Tacuarembó (Barrio la cruz)",
-   "nombre": "Iglesia Cristiana Evangélica (Barrio la cruz)",
-   "direccion": "",
+   "ciudad": "Tacuarembó (Barrio La Cruz)",
+   "nombre": "Iglesia Cristiana Evangélica (Barrio La Cruz)",
+   "direccion": "General Flores 557 esq. Benelli - Tacuarembó, Tacuarembó",
    "telefonos": [
     {
      "num": "099 832 590",
@@ -642,7 +664,7 @@
      "tel": "+59899832590"
     }
    ],
-   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico .\nSábados\n16:00 hs. Actividad con Niños\n19:00 hs. Adolescentes y jóvenes\nDomingo\n17:00 hs. Cena del Señor\n18:00pm* - Reunión General\n*En verano 10:00am",
+   "reuniones": "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico.\nSábado\n16:00 hs. Actividad con Niños\n19:00 hs. Adolescentes y jóvenes\nDomingo\n17:00 hs. Cena del Señor\n18:00 hs. Reunión General*\n*En verano, 10:00 hs.",
    "fotos": [
     "tacuarembo-barrio-la-cruz-1.jpg",
     "tacuarembo-barrio-la-cruz-2.jpg"
@@ -677,7 +699,7 @@
      "tel": "+59898857761"
     }
    ],
-   "reuniones": "Sábado\n17:30 hs. Cena del Señor\n18:00 hs. Reunión familiar\n\"Encomienda a Jehová tu camino, Y confía en él; y él hará.\" Salmos 37:5\nGoogle Sites\nReport abuse\nPage details\nPage updated\nGoogle Sites\nReport abuse",
+   "reuniones": "Sábado\n17:30 hs. Cena del Señor\n18:00 hs. Reunión familiar",
    "fotos": [],
    "lat": -34.264829,
    "lng": -57.614342,
@@ -689,13 +711,13 @@
    "id": "alejandro-alvarez",
    "nombres": "Alejandro Álvarez; Ana Giménez",
    "foto": "alejandro-alvarez.jpg",
-   "frase": "Acercándonos a él, piedra viva... Vosotros también,como piedras vivas, ser edificados...",
+   "frase": "Acercándonos a él, piedra viva... Vosotros también, como piedras vivas, ser edificados...",
    "obra": "Surgiendo a la Vida (Maldonado)",
-   "enviados": "Iglesia Bíblica Cristiana \"Surgiendo a Vida\" de Maldonado y CAMU",
+   "enviados": "Iglesia Bíblica Cristiana \"Surgiendo a la Vida\" de Maldonado y CAMU",
    "versiculo": "1 Pedro 2:4-5",
    "motivos": [
     "Pedir para que seamos siendo guiados por el Señor en el cuidado y desarrollo de Su iglesia",
-    "Para todos quienes formamos parte de la congregación, el vivir cada vez más profundamente el tipo de amor que jesús nos modeló y que vayamos priorizando cada vez más los valores de Su Reino, poniendo como prioridad la tarea de Evangelismo y Discipulado de aquellos que Él va añadiendo"
+    "Para todos quienes formamos parte de la congregación, el vivir cada vez más profundamente el tipo de amor que Jesús nos modeló y que vayamos priorizando cada vez más los valores de Su Reino, poniendo como prioridad la tarea de Evangelismo y Discipulado de aquellos que Él va añadiendo"
    ],
    "contactos": [
     {
@@ -796,7 +818,7 @@
     "Ministerio en Berea",
     "Vida espiritual de cada uno de los integrantes",
     "Ministerio en la iglesia local, vida de nuestros hijos",
-    "\"Nuestro ministerio esta principalmente enfocado en el Campamento Bíblico el Ombú, trabajando en el Instituto Bíblico Berea Internado y realizando allí diferentes actividades en los campamentos organizados por las iglesias del Litoral. También administramos y cuidamos la parte edilicia del campamento buscando mejorar las instalaciones para el servicio a las iglesias",
+    "\"Nuestro ministerio está principalmente enfocado en el Campamento Bíblico el Ombú, trabajando en el Instituto Bíblico Berea Internado y realizando allí diferentes actividades en los campamentos organizados por las iglesias del Litoral. También administramos y cuidamos la parte edilicia del campamento buscando mejorar las instalaciones para el servicio a las iglesias",
     "También somos miembros de la iglesia en Mercedes sirviendo en diferentes ministerios en nuestra congregación y en actividades organizadas por nuestras iglesias.\""
    ],
    "contactos": [
@@ -867,7 +889,7 @@
    "frase": "Dios tenga misericordia de nosotros, y nos bendiga; Haga resplandecer su rostro sobre nosotros; Selah Para que sea conocido en la tierra tu camino, En todas las naciones tu salvación.",
    "obra": "La Espada (Montevideo) - Carmelo (Colonia)",
    "enviados": "Canadá",
-   "versiculo": "Salmos 67: 1-2",
+   "versiculo": "Salmos 67:1-2",
    "motivos": [
     "Sabiduría, gracia y dirección para nuestro ministerio"
    ],
@@ -898,7 +920,7 @@
    "nombres": "Christopher Baum; Regina Baum",
    "foto": "christopher-baum.jpg",
    "frase": "Porque los montes se moverán, y los collados temblarán, pero no se apartará de ti mi misericordia, ni el pacto de mi paz se quebrantará, dijo Jehová, el que tiene misericordia de ti.",
-   "obra": "Antoniopolis (Rocha) - Campamento Cristiano ALFA",
+   "obra": "Antoniópolis (Rocha) - Campamento Cristiano ALFA",
    "enviados": "Alemania",
    "versiculo": "Isaías 54:10",
    "motivos": [
@@ -948,7 +970,7 @@
    "id": "enrique-vazquez",
    "nombres": "Enrique Vázquez; Elida Paparamborda",
    "foto": "enrique-vazquez.jpg",
-   "frase": "Dios es nuestro amparo y fortaleza,. Nuestro pronto auxilio en las tribulaciones.",
+   "frase": "Dios es nuestro amparo y fortaleza, Nuestro pronto auxilio en las tribulaciones.",
    "obra": "ICE Ituzaingó (Montevideo)",
    "enviados": "Iglesia Cristiana Evangélica de Reducto (Montevideo), y Manga, Colón, La Espada, Cerrito, Comercio, Buceo, Jacinto Vera y Progreso",
    "versiculo": "Salmo 46:1",
@@ -1073,7 +1095,7 @@
    "nombres": "Humberto Correa",
    "foto": "humberto-correa.jpg",
    "frase": "Hasta aquí nos ayudó Jehová.",
-   "obra": "Tacuarembó (Barrio Lopéz)",
+   "obra": "Tacuarembó (Barrio López)",
    "enviados": "Iglesia el Centro (Montevideo)",
    "versiculo": "1 Samuel 7:12",
    "motivos": [
@@ -1103,7 +1125,7 @@
    "nombres": "Ignacio Flandez; Mónica Flores",
    "foto": "ignacio-flandez.jpg",
    "frase": "Porque de él, y por él, y para él, son todas las cosas. A él sea la gloria por los siglos. Amén.",
-   "obra": "La espada (Montevideo) - Palabra de Vida",
+   "obra": "La Espada (Montevideo) - Palabra de Vida",
    "enviados": "Iglesia Cristiana Evangélica de Reducto (Montevideo)",
    "versiculo": "Romanos 11:36",
    "motivos": [
@@ -1145,12 +1167,12 @@
   },
   {
    "id": "ken-russell",
-   "nombres": "Ken Russell; Eunice Rusell",
+   "nombres": "Ken Russell; Eunice Russell",
    "foto": "ken-russell.jpg",
    "frase": "Y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones y vuestros pensamientos en Cristo Jesús.",
    "obra": "Rosario, Nueva Helvecia (Colonia) ; Ecilda Paullier (San José) - Campamento Bíblico Peniel",
    "enviados": "Canadá",
-   "versiculo": "Filipenses 4:6-7 / Nehemias 8:10",
+   "versiculo": "Filipenses 4:6-7 / Nehemías 8:10",
    "motivos": [
     "Agradecemos por buenos líderes de ministerios y rogamos por más",
     "Pedimos por bendición por los medios de comunicación, mensajes por radio, diario, etc"
@@ -1334,55 +1356,34 @@
   "Ofrendar": "Give",
   "Ayuda a llevar la Carpa": "Help take the tent further",
   "Iglesia Cristiana Evangélica": "Evangelical Christian Church",
-  "Miércoles:\n19:30 hs. Reunión de oración y estudio bíblico\nSábados (2dos de cada mes):\nReunión de adolescentes\nSábados (1er y 3er de cada mes):\nReunión de jóvenes\nDomingos\n11:30 hs. Escuela Dominical\n18:00 hs. Reunión de Santa Cena\n19:00 hs. Reunión de predicación": "Wednesday:\n7:30 p.m. Prayer and Bible Study Meeting\nSaturdays (2nd of each month):\nTeen meeting\nSaturdays (1st and 3rd of each month):\nyouth meeting\nSundays\n11:30 a.m. Sunday School\n6:00 p.m. Holy Communion Meeting\n7:00 p.m. preaching meeting",
   "Iglesia Cristiana Evangélica Barros Blancos (ICEBB)": "Barros Blancos Evangelical Christian Church (ICEBB)",
-  "Domingo:\n15:30 hs. Escuelita Dominical\n17:30 hs. Cena del Señor y Reunión General\nSábado (1 vez al mes):\nReunión de damas\nSábado (Semana por medio):\nReunión de adolescentes": "Sunday:\n3:30 p.m. Sunday School\n5:30 p.m. Lord's Supper and General Meeting\nSaturday (once a month):\nLadies meeting\nSaturday (every other week):\nTeen meeting",
-  "Martes\n18:00 hs. Grupo de conexión de damas\nMiércoles\n19:30 hs. Reunión de Oración\nJueves\n19:30 hs. Reunión de Hombres\nSábados\n16:00 hs. Actividad de niños\n17:30 hs. Reunión de Adolescentes y jóvenes\nDomingo\n18:00 hs. Reunión General*\n*En verano 10:00am": "Tuesday\n6:00 p.m. Ladies Connection Group\nWednesday\n7:30 p.m. Prayer Meeting\nThursday\n7:30 p.m. Men's Meeting\nSaturdays\n4:00 p.m. children activity\n5:30 p.m. Meeting of Adolescents and young people\nSunday\n6:00 p.m. General Meeting*\n*In summer 10:00am",
-  "Domingo\n18:30 hs. Reunión Central\nJueves\n19:30 hs. Reunión de Estudio y Oración\nSábado\n15:30 hs. Reunión de niños y adolescentes\n19:30 hs. Reunión de Jóvenes": "Sunday\n6:30 p.m. Central Meeting\nThursday\n7:30 p.m. Study and Prayer Meeting\nSaturday\n3:30 p.m. Meeting of children and adolescents\n7:30 p.m. Youth Meeting",
   "Iglesia Cristiana Bíblica de Chuy: Una fe sin fronteras": "Chuy Bible Christian Church: A faith without borders",
-  "Martes:\n19:00 hs. Reunión de Adolescentes\nMiércoles:\n19:30 hs. Reunión de estudio bíblico y oración\nJueves:\n19:30 hs. Reunión de Hombres (cada 15 días)\nSábado:\n11:30 hs. Escuela bíblica para niños (en Uruguay)\n16:30 hs. Escuela bíblica para niños (en Brasil)\n20:00 hs. Reunión de Jóvenes\nDomingo:\n19:30 hs. Cena del Señor\n20:30 hs. Reunion general": "Tuesday:\n7:00 p.m. Teen Meeting\nWednesday:\n7:30 p.m. Bible study and prayer meeting\nThursday:\n7:30 p.m. Men's Meeting (every 15 days)\nSaturday:\n11:30 a.m. Bible school for children (in Uruguay)\n4:30 p.m. Bible school for children (in Brazil)\n8:00 p.m. Youth Meeting\nSunday:\n7:30 p.m. Lord's Supper\n8:30 p.m. general meeting",
   "Iglesia Evangélica del Carmen": "Evangelical Church of Carmen",
   "Sábado\n16:00 hs. Reunión de adolescentes y escuelita dominical.\nDomingo\n10:00 hs. Cena del Señor y predicación del evangelio.": "Saturday\n4:00 p.m. Teen meeting and Sunday school.\nSunday\n10:00 a.m. Lord's Supper and preaching of the gospel.",
   "Iglesia Faro de la Costa": "Faro de la Costa Church",
-  "Domingo\n10:00 hs. Culto principal\nMiércoles\n19:00 hs. Reunión de oración y estudio bíblico\nSábado\nNiños, adolescentes y jóvenes": "Sunday\n10:00 a.m. main cult\nWednesday\n7:00 p.m. Prayer and Bible Study Meeting\nSaturday\nChildren, adolescents and young people",
   "Iglesia Cristiana Bíblica Ebenezer": "Ebenezer Bible Christian Church",
   "Miércoles\n19:30 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Estudio Bíblico\nSábados\n16:00 hs. Escuela Bíblica\n18:00 hs. Reunión de Adolescentes y Jóvenes\nDomingo\n10:00 hs. Santa Cena y Reunión Familiar": "Wednesday\n7:30 p.m. Prayer Meeting\nFriday\n8:00 p.m. Bible Study Meeting\nSaturdays\n4:00 p.m. Bible School\n6:00 p.m. Meeting of Adolescents and Young People\nSunday\n10:00 a.m. Holy Communion and Family Reunion",
-  "Miércoles:\n19:30 hs. Reunión de Oración y Estudio Bíblico\nViernes (uno cada mes, a definir):\n19:30 hs. Reunión de hombres\nSábados (2dos de cada mes):\n16:30 hs. Reunión de damas\nSábados (3eros de cada mes):\n18:00 hs. Reunión de Adolescentes\nDomingos:\n09:30 hs. Cena del Señor y Reunión Principal\n11:30 hs. Escuela Bíblica": "Wednesday:\n7:30 p.m. Prayer Meeting and Bible Study\nFriday (one each month, to be defined):\n7:30 p.m. Men's meeting\nSaturdays (2nd of each month):\n4:30 p.m. Ladies meeting\nSaturdays (3rd of each month):\n6:00 p.m. Teen Meeting\nSundays:\n09:30 a.m. Lord's Supper and Main Meeting\n11:30 a.m. Bible School",
   "Iglesia Cristiana": "Christian Church",
   "Sábado\n10:00 hs. Escuela Bíblica\nDomingo\n09:30 hs. Cena del Señor\n10:30 hs. Reunión general": "Saturday\n10:00 a.m. Bible School\nSunday\n09:30 a.m. Lord's Supper\n10:30 a.m. General meeting",
-  "Martes\n20:00 hs. Reunión de oración por Meet.\nViernes\n18:00 hs. Reunión de adolescentes\nSábados\n16:00 hs. Estudio bíblico de camas cada dos semanas.\nDomingos\n10:00 hs. Escuela Bíblica\n18:00 hs. Cena del Señor\n19:00 hs. Reunión general": "Tuesday\n8:00 p.m. Prayer meeting by Meet.\nFriday\n6:00 p.m. Teen meeting\nSaturdays\n4:00 p.m. Bed bible study every two weeks.\nSundays\n10:00 a.m. Bible School\n6:00 p.m. Lord's Supper\n7:00 p.m. General meeting",
   "Miércoles\n19:00 hs. Oración y estudio Bíblico\nSábado\n15:00 hs. Reunión de Niños\n17:30 hs. Reunión de Adolescentes\n20:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Reunión familiar": "Wednesday\n7:00 p.m. Prayer and Bible study\nSaturday\n3:00 p.m. Children's Meeting\n5:30 p.m. Teen Meeting\n8:00 p.m. Youth Meeting\nSunday\n10:00 a.m. Family reunion",
   "Iglesia Cristiana Evangélica \"Busca a Dios\"": "Evangelical Christian Church \"Seek God\"",
   "Martes\n14:00 hs. Reunión de Estudio por Meet\nMiércoles\n08:00 a 12:00 hs. y 14:00 a 20:00 hs. Iglesia abierta para orar y leer.\nSábado (semana por medio)\nEscuelita Bíblica\nDomingo\n10:00 hs. Cena del Señor y Estudio Bíblico": "Tuesday\n2:00 p.m. Study Meeting by Meet\nWednesday\n08:00 a.m. to 12:00 p.m. and 2:00 p.m. to 8:00 p.m. Church open to pray and read.\nSaturday (every other week)\nBible School\nSunday\n10:00 a.m. Lord's Supper and Bible Study",
   "Jueves\n19:20 hs. Reunión de Oración\nSábado\n19:30 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Cena del Señor y Reunión general": "Thursday\n7:20 p.m. Prayer Meeting\nSaturday\n7:30 p.m. Youth Meeting\nSunday\n10:00 a.m. Lord's Supper and General Meeting",
   "Jueves\n19:00 hs. Reunión de Oración y Estudio Bíblico\nSábado\nReunión de Adolescentes, Reunión de Jóvenes\nDomingo\n10:00 hs. Escuela Dominical\n18:30 hs. Cena del Señor\n19:00 hs. Reunión Familiar": "Thursday\n7:00 p.m. Prayer Meeting and Bible Study\nSaturday\nTeen Meeting, Youth Meeting\nSunday\n10:00 a.m. Sunday School\n6:30 p.m. Lord's Supper\n7:00 p.m. Family reunion",
   "Iglesia de La Unión": "Union Church",
-  "Domingo\n16:00 hs. Culto principal\nViernes\n19:00 hs. Reunión de Oracion y Estudio Bíblico": "Sunday\n4:00 p.m. main cult\nFriday\n7:00 p.m. Prayer Meeting and Bible Study",
   "Iglesia Bíblica Cristiana \"Surgiendo a la Vida\"": "Christian Bible Church \"Coming to Life\"",
   "Miércoles\n19:30 hs. Reunión de oración y estudio\nSábado\n11:00 hs. Horita feliz, Cañada Aparicio\n18:00 hs. Reunión de Jóvenes\nDomingo\n09:30 hs. Cena del Señor\n11:00 hs. Reunión general / actividad con niños": "Wednesday\n7:30 p.m. Prayer and study meeting\nSaturday\n11:00 a.m. Happy hour, Cañada Aparicio\n6:00 p.m. Youth Meeting\nSunday\n09:30 a.m. Lord's Supper\n11:00 a.m. General meeting / activity with children",
-  "Domingo\n10:00 hs. Niños y adolescentes\n19:30 hs.Reunión General\nMiércoles\n20:00 hs. Reunión de Estudio y oración.\nJueves\n20:00hs. Reunión de adolescentes\nViernes\n20:00 hs. Reunión de Jóvenes\nwww.icemanga.com\nResplandorcontenidos": "Sunday\n10:00 a.m. Children and adolescents\n7:30 p.m. General Meeting\nWednesday\n8:00 p.m. Study Meeting and prayer.\nThursday\n8:00 p.m. Teen meeting\nFriday\n8:00 p.m. Youth Meeting\nwww.icemanga.com\nGlowcontents",
   "Iglesia Cristiana en Marindia": "Christian Church in Marindia",
-  "Miercoles\n19:30 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Adolescentes\nSabado\n10:00 hs. Escuelita de niños\nDomingos\n10:00 hs. Cena del Señor y Reunión Central": "Wednesday\n7:30 p.m. Prayer Meeting\nFriday\n8:00 p.m. Teen Meeting\nSaturday\n10:00 a.m. children's school\nSundays\n10:00 a.m. Lord's Supper and Central Meeting",
   "Jueves\n20:00 hs. Reunión de oración y estudio Bíblico\nSábado\n10:00 hs. Escuela Bíblica\n17:00 hs. Reunión de Adolescentes\n19:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Discipulado y clase adultos\n18:00 hs. Cena del Señor\n19:00 hs. Reunión Familiar": "Thursday\n8:00 p.m. Prayer and Bible Study Meeting\nSaturday\n10:00 a.m. Bible School\n5:00 p.m. Teen Meeting\n7:00 p.m. Youth Meeting\nSunday\n10:00 a.m. Discipleship and adult class\n6:00 p.m. Lord's Supper\n7:00 p.m. Family reunion",
-  "Jueves\n20:00 hs. Reunión de estudio Bíblico.\nSábado\n17:00 hs. Escuelita Bíblica .\n19:00 hs. Reunión de Adolescentes.\nDomingo\n10:00 hs. Cena del Señor y Reunión general.": "Thursday\n8:00 p.m. Bible study meeting.\nSaturday\n5:00 p.m. Bible School.\n7:00 p.m. Teen Meeting.\nSunday\n10:00 a.m. Lord's Supper and General Meeting.",
   "Iglesia Cristiana Evangélica - Buenas noticias": "Evangelical Christian Church - Good news",
-  "Domingo\n10:30 hs. Escuela Dominical\n17:30 hs. Cena del Señor\n19:00 hs. Predicación del evangelio\nMartes\n20:00 hs. Oración y Estudio\nJueves\n19:30 hs. Reunión de adolescentes\nSábado\n19:30 hs. Reunión de familia (1er sábado del mes)\n17:00 hs. Reunión de damas (2do sábado del mes)": "Sunday\n10:30 a.m. Sunday School\n5:30 p.m. Lord's Supper\n7:00 p.m. Gospel preaching\nTuesday\n8:00 p.m. Prayer and Study\nThursday\n7:30 p.m. Teen meeting\nSaturday\n7:30 p.m. Family reunion (1st Saturday of the month)\n5:00 p.m. Ladies meeting (2nd Saturday of the month)",
-  "Domingo\n10:00 hs. Cena del Señor y Reunión general\nSábado\n16:00 hs. Escuela Bíblica\nMiércoles\n20:00 hs. Reunión de Oración": "Sunday\n10:00 a.m. Lord's Supper and General Meeting\nSaturday\n4:00 p.m. Bible School\nWednesday\n8:00 p.m. Prayer Meeting",
   "Iglesia Cristiana de Rocha": "Rocha Christian Church",
-  "Martes\n20:00 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Estudio Bíblico\nSábados\n18:00 hs. Reunión de Adolescentes\n20:30 hs. Reunión de Jóvenes\nDomingo\n10:15 hs. Culto Familiar\n19:00 hs. Reunión Central y Cena del Señor\nAntoniopolis - Campamento Alfa\nReferentes:\nRoberto Puñales; Sehila Pereyra\nHijos: Eliza\nChristopher Baum; Regina Baum\nHijos: Rafael, Eloisa, Felipe y Eleana\nDirección del Salón:\nRocha y calle 8 - Antoniópolis (La Paloma), Rocha\nContacto: 091 443 266\nReuniones:\nMiercoles\n18:30 hs. Estudio Bíblico\nViernes\n20:00 hs. Reunión de Adolescentes\nDomingo\n15:30 hs. Culto Familiar": "Tuesday\n8:00 p.m. Prayer Meeting\nFriday\n8:00 p.m. Bible Study Meeting\nSaturdays\n6:00 p.m. Teen Meeting\n8:30 p.m. Youth Meeting\nSunday\n10:15 a.m. Family Worship\n7:00 p.m. Central Meeting and Lord's Supper\nAntoniopolis - Camp Alpha\nReferences:\nRoberto Puñales; Sehila Pereyra\nChildren: Eliza\nChristopher Baum; Regina Baum\nChildren: Rafael, Eloisa, Felipe and Eleana\nHall Address: Rocha and 8th street - Antoniópolis (La Paloma), Rocha Contact: 091 443 266\nMeetings:\nWednesday\n6:30 p.m. Bible Study\nFriday\n8:00 p.m. Teen Meeting\nSunday\n3:30 p.m. Family Worship",
-  "Miércoles\n16:00 hs. Estudio bíblico - Damas\nJueves\n19:30 hs. Reunión de Oración\nSábado\n10:30 hs. Escuela Bíblica\n18:30 hs. Reunión de jovenes\nDomingo\n9:30 hs. Cena del Señor\n10:30 hs Reunión Familiar\nEn construcción...": "Wednesday\n4:00 p.m. Bible Study - Ladies\nThursday\n7:30 p.m. Prayer Meeting\nSaturday\n10:30 a.m. Bible School\n6:30 p.m. youth meeting\nSunday\n9:30 a.m. Lord's Supper\n10:30 a.m. Family Reunion\nUnder construction...",
   "Fraternidad Cristiana Salto": "Salto Christian Fraternity",
-  "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico\nSábado\n16:00 hs. Actividad con Niños\n18:00 hs. Adolescentes y jóvenes\nDomingo\n9:45 am. Cena del Señor - Reunión General": "Wednesday\n7:30 p.m. Prayer Meeting and Bible Study\nSaturday\n4:00 p.m. Activity with Children\n6:00 p.m. Adolescents and young people\nSunday\n9:45 am. Lord's Supper - General Meeting",
   "Iglesia Cristiana en San Carlos": "Christian Church in San Carlos",
   "Jueves\n20:00 hs. Reunión de estudio y oración.\nSábado\n11:00 hs. Clases bíblicas con niños\n18:00 hs. Reunión de adolescentes.\nDomingo\n09:00 hs. Reunión general.": "Thursday\n8:00 p.m. Study and prayer meeting.\nSaturday\n11:00 a.m. Bible classes with children\n6:00 p.m. Teen meeting.\nSunday\n09:00 a.m. General meeting.",
-  "Jueves\n19:00 hs Ministerio y oración\nSábado\n16:00 hs. Escuela Bíblica\n19:00 hs. Reunión juvenil\nSegundos Sábados de cada mes, reunión de damas.\nDomingo\n09:30 hs. Cena del Señor\n10.30 hs. Reunión general": "Thursday\n7:00 p.m. Ministry and prayer\nSaturday\n4:00 p.m. Bible School\n7:00 p.m. youth meeting\nSecond Saturday of each month, ladies' meeting.\nSunday\n09:30 a.m. Lord's Supper\n10:30 a.m. General meeting",
   "Iglesia Cristiana Evangélica Solís de Mataojo (Km. 73)": "Solís de Mataojo Evangelical Christian Church (Km. 73)",
   "Miércoles\n20:30 hs. Reunión de estudio en Soca.\nSábado\n18:00 hs. Reunión de adolescentes y jóvenes (En Solís de Mataojo)\nDomingo\n17:30 hs. Reunión de Santa Cena y Reunión General.": "Wednesday\n8:30 p.m. Study meeting in Soca.\nSaturday\n6:00 p.m. Meeting of adolescents and young people (In Solís de Mataojo)\nSunday\n5:30 p.m. Holy Supper Meeting and General Meeting.",
-  "Iglesia Cristiana Evangélica (Barrio la cruz)": "Evangelical Christian Church (La Cruz neighborhood)",
-  "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico .\nSábados\n16:00 hs. Actividad con Niños\n19:00 hs. Adolescentes y jóvenes\nDomingo\n17:00 hs. Cena del Señor\n18:00pm* - Reunión General\n*En verano 10:00am": "Wednesday\n7:30 p.m. Prayer Meeting and Bible Study.\nSaturdays\n4:00 p.m. Activity with Children\n7:00 p.m. Adolescents and young people\nSunday\n5:00 p.m. Lord's Supper\n18:00pm* - General Meeting\n*In summer 10:00am",
   "Salón Evangélico": "Evangelical Hall",
   "Mi esperanza": "My hope",
-  "Sábado\n17:30 hs. Cena del Señor\n18:00 hs. Reunión familiar\n\"Encomienda a Jehová tu camino, Y confía en él; y él hará.\" Salmos 37:5\nGoogle Sites\nReport abuse\nPage details\nPage updated\nGoogle Sites\nReport abuse": "Saturday\n5:30 p.m. Lord's Supper\n6:00 p.m. family reunion\n\"Commit your way to the Lord, and trust in him, and he will do it.\" Psalms 37:5\nGoogle Sites\nReport abuse\nPage details\nPage updated\nGoogle Sites\nReport abuse",
   "Inicio": "Home",
   "Biblia": "Bible",
   "Rosario, Tacuarembó, El Carmen, Rocha y Salto": "Rosario, Tacuarembó, El Carmen, Rocha and Salto",
@@ -1407,7 +1408,32 @@
   "Carpa en febrero 2027": "The tent in February 2027",
   "Rosario, del 1 al 7. Mercedes, del 8 al 14. El Carmen, del 15 al 21. Rocha, del 22 al 28.": "Rosario, February 1 to 7. Mercedes, February 8 to 14. El Carmen, February 15 to 21. Rocha, February 22 to 28.",
   "Ya puedes ver las 5 noches de la Carpa en Salto: están en Eventos, en Anteriores.": "You can now watch the 5 nights of the tent in Salto: they are in Events, under Past.",
-  "1 al 28 de febrero · 4 ciudades": "February 1 to 28 · 4 cities"
+  "1 al 28 de febrero · 4 ciudades": "February 1 to 28 · 4 cities",
+  "Miércoles\n19:30 hs. Reunión de oración y estudio bíblico\nSábados (2dos de cada mes)\nReunión de adolescentes\nSábados (1er y 3er de cada mes)\nReunión de jóvenes\nDomingo\n11:30 hs. Escuela Dominical\n18:00 hs. Reunión de Santa Cena\n19:00 hs. Reunión de predicación": "Wednesday\n7:30 p.m. Prayer and Bible study meeting\nSaturdays (2nd of each month)\nTeen meeting\nSaturdays (1st and 3rd of each month)\nYouth meeting\nSunday\n11:30 a.m. Sunday School\n6:00 p.m. Lord's Supper\n7:00 p.m. Preaching meeting",
+  "Sábado (1 vez al mes)\nReunión de damas\nSábado (semana por medio)\nReunión de adolescentes\nDomingo\n15:30 hs. Escuelita Dominical\n17:30 hs. Cena del Señor y Reunión General": "Saturday (once a month)\nLadies' meeting\nSaturday (every other week)\nTeen meeting\nSunday\n3:30 p.m. Sunday School\n5:30 p.m. Lord's Supper and General Meeting",
+  "Martes\n18:00 hs. Grupo de conexión de damas\nMiércoles\n19:30 hs. Reunión de Oración\nJueves\n19:30 hs. Reunión de Hombres\nSábado\n16:00 hs. Actividad de niños\n17:30 hs. Reunión de Adolescentes y jóvenes\nDomingo\n18:00 hs. Reunión General*\n*En verano, 10:00 hs.": "Tuesday\n6:00 p.m. Ladies' connection group\nWednesday\n7:30 p.m. Prayer Meeting\nThursday\n7:30 p.m. Men's Meeting\nSaturday\n4:00 p.m. Children's activity\n5:30 p.m. Teens and Youth Meeting\nSunday\n6:00 p.m. General Meeting*\n*In summer, 10:00 a.m.",
+  "Jueves\n19:30 hs. Reunión de Estudio y Oración\nSábado\n15:30 hs. Reunión de niños y adolescentes\n19:30 hs. Reunión de Jóvenes\nDomingo\n18:30 hs. Reunión Central": "Thursday\n7:30 p.m. Study and Prayer Meeting\nSaturday\n3:30 p.m. Children and Teens Meeting\n7:30 p.m. Youth Meeting\nSunday\n6:30 p.m. Main Meeting",
+  "Martes\n19:00 hs. Reunión de Adolescentes\nMiércoles\n19:30 hs. Reunión de estudio bíblico y oración\nJueves\n19:30 hs. Reunión de Hombres (cada 15 días)\nSábado\n11:30 hs. Escuela bíblica para niños (en Uruguay)\n16:30 hs. Escuela bíblica para niños (en Brasil)\n20:00 hs. Reunión de Jóvenes\nDomingo\n19:30 hs. Cena del Señor\n20:30 hs. Reunión general": "Tuesday\n7:00 p.m. Teen Meeting\nWednesday\n7:30 p.m. Bible study and prayer meeting\nThursday\n7:30 p.m. Men's Meeting (every 15 days)\nSaturday\n11:30 a.m. Bible school for children (in Uruguay)\n4:30 p.m. Bible school for children (in Brazil)\n8:00 p.m. Youth Meeting\nSunday\n7:30 p.m. Lord's Supper\n8:30 p.m. General meeting",
+  "Miércoles\n19:00 hs. Reunión de oración y estudio bíblico\nSábado\nNiños, adolescentes y jóvenes\nDomingo\n10:00 hs. Culto principal": "Wednesday\n7:00 p.m. Prayer and Bible study meeting\nSaturday\nChildren, teens and youth\nSunday\n10:00 a.m. Main service",
+  "Miércoles\n19:30 hs. Reunión de Oración y Estudio Bíblico\nViernes (uno cada mes, a definir)\n19:30 hs. Reunión de hombres\nSábados (2dos de cada mes)\n16:30 hs. Reunión de damas\nSábados (3eros de cada mes)\n18:00 hs. Reunión de Adolescentes\nDomingo\n09:30 hs. Cena del Señor y Reunión Principal\n11:30 hs. Escuela Bíblica": "Wednesday\n7:30 p.m. Prayer Meeting and Bible Study\nFriday (one each month, to be defined)\n7:30 p.m. Men's meeting\nSaturdays (2nd of each month)\n4:30 p.m. Ladies' meeting\nSaturdays (3rd of each month)\n6:00 p.m. Teen Meeting\nSunday\n9:30 a.m. Lord's Supper and Main Meeting\n11:30 a.m. Bible School",
+  "Martes\n20:00 hs. Reunión de oración por Meet.\nViernes\n18:00 hs. Reunión de adolescentes\nSábado\n16:00 hs. Estudio bíblico de damas cada dos semanas.\nDomingo\n10:00 hs. Escuela Bíblica\n18:00 hs. Cena del Señor\n19:00 hs. Reunión general": "Tuesday\n8:00 p.m. Prayer meeting on Meet.\nFriday\n6:00 p.m. Teen meeting\nSaturday\n4:00 p.m. Ladies' Bible study every two weeks.\nSunday\n10:00 a.m. Bible School\n6:00 p.m. Lord's Supper\n7:00 p.m. General meeting",
+  "Viernes\n19:00 hs. Reunión de Oración y Estudio Bíblico\nDomingo\n16:00 hs. Culto principal": "Friday\n7:00 p.m. Prayer Meeting and Bible Study\nSunday\n4:00 p.m. Main service",
+  "Miércoles\n20:00 hs. Reunión de Estudio y oración.\nJueves\n20:00 hs. Reunión de adolescentes\nViernes\n20:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Niños y adolescentes\n19:30 hs. Reunión General": "Wednesday\n8:00 p.m. Study and prayer meeting.\nThursday\n8:00 p.m. Teen meeting\nFriday\n8:00 p.m. Youth Meeting\nSunday\n10:00 a.m. Children and teens\n7:30 p.m. General Meeting",
+  "Miércoles\n19:30 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Adolescentes\nSábado\n10:00 hs. Escuelita de niños\nDomingo\n10:00 hs. Cena del Señor y Reunión Central": "Wednesday\n7:30 p.m. Prayer Meeting\nFriday\n8:00 p.m. Teen Meeting\nSaturday\n10:00 a.m. Children's school\nSunday\n10:00 a.m. Lord's Supper and Main Meeting",
+  "Jueves\n20:00 hs. Reunión de oración y estudio Bíblico\nSábado\n10:00 hs. Escuela Bíblica\n17:00 hs. Reunión de Adolescentes\n19:00 hs. Reunión de Jóvenes\nDomingo\n10:00 hs. Discipulado y clase adultos\n18:00 hs. Cena del Señor\n19:00 hs. Reunión Familiar\nOtra dirección: Colmán esq. Romero": "Thursday\n8:00 p.m. Prayer and Bible Study Meeting\nSaturday\n10:00 a.m. Bible School\n5:00 p.m. Teen Meeting\n7:00 p.m. Youth Meeting\nSunday\n10:00 a.m. Discipleship and adult class\n6:00 p.m. Lord's Supper\n7:00 p.m. Family Meeting\nOther address: Colmán and Romero",
+  "Jueves\n20:00 hs. Reunión de estudio Bíblico.\nSábado\n17:00 hs. Escuelita Bíblica.\n19:00 hs. Reunión de Adolescentes.\nDomingo\n10:00 hs. Cena del Señor y Reunión general.": "Thursday\n8:00 p.m. Bible study meeting.\nSaturday\n5:00 p.m. Bible School.\n7:00 p.m. Teen Meeting.\nSunday\n10:00 a.m. Lord's Supper and General Meeting.",
+  "Martes\n20:00 hs. Oración y Estudio\nJueves\n19:30 hs. Reunión de adolescentes\nSábado\n17:00 hs. Reunión de damas (2do sábado del mes)\n19:30 hs. Reunión de familia (1er sábado del mes)\nDomingo\n10:30 hs. Escuela Dominical\n17:30 hs. Cena del Señor\n19:00 hs. Predicación del evangelio": "Tuesday\n8:00 p.m. Prayer and Study\nThursday\n7:30 p.m. Teen meeting\nSaturday\n5:00 p.m. Ladies' meeting (2nd Saturday of the month)\n7:30 p.m. Family meeting (1st Saturday of the month)\nSunday\n10:30 a.m. Sunday School\n5:30 p.m. Lord's Supper\n7:00 p.m. Gospel preaching",
+  "Miércoles\n20:00 hs. Reunión de Oración\nSábado\n16:00 hs. Escuela Bíblica\nDomingo\n10:00 hs. Cena del Señor y Reunión general": "Wednesday\n8:00 p.m. Prayer Meeting\nSaturday\n4:00 p.m. Bible School\nSunday\n10:00 a.m. Lord's Supper and General Meeting",
+  "Martes\n20:00 hs. Reunión de Oración\nViernes\n20:00 hs. Reunión de Estudio Bíblico\nSábado\n18:00 hs. Reunión de Adolescentes\n20:30 hs. Reunión de Jóvenes\nDomingo\n10:15 hs. Culto Familiar\n19:00 hs. Reunión Central y Cena del Señor": "Tuesday\n8:00 p.m. Prayer Meeting\nFriday\n8:00 p.m. Bible Study Meeting\nSaturday\n6:00 p.m. Teen Meeting\n8:30 p.m. Youth Meeting\nSunday\n10:15 a.m. Family Worship\n7:00 p.m. Main Meeting and Lord's Supper",
+  "Miércoles\n16:00 hs. Estudio bíblico - Damas\nJueves\n19:30 hs. Reunión de Oración\nSábado\n10:30 hs. Escuela Bíblica\n18:30 hs. Reunión de jóvenes\nDomingo\n09:30 hs. Cena del Señor\n10:30 hs. Reunión Familiar": "Wednesday\n4:00 p.m. Bible Study - Ladies\nThursday\n7:30 p.m. Prayer Meeting\nSaturday\n10:30 a.m. Bible School\n6:30 p.m. Youth meeting\nSunday\n9:30 a.m. Lord's Supper\n10:30 a.m. Family Meeting",
+  "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico\nSábado\n16:00 hs. Actividad con Niños\n18:00 hs. Adolescentes y jóvenes\nDomingo\n09:45 hs. Cena del Señor - Reunión General": "Wednesday\n7:30 p.m. Prayer Meeting and Bible Study\nSaturday\n4:00 p.m. Activity with Children\n6:00 p.m. Teens and youth\nSunday\n9:45 a.m. Lord's Supper - General Meeting",
+  "Jueves\n19:00 hs. Ministerio y oración\nSábado\n16:00 hs. Escuela Bíblica\n19:00 hs. Reunión juvenil\nSegundos sábados de cada mes, reunión de damas.\nDomingo\n09:30 hs. Cena del Señor\n10:30 hs. Reunión general": "Thursday\n7:00 p.m. Ministry and prayer\nSaturday\n4:00 p.m. Bible School\n7:00 p.m. Youth meeting\nSecond Saturday of each month, ladies' meeting.\nSunday\n9:30 a.m. Lord's Supper\n10:30 a.m. General meeting",
+  "Miércoles\n19:30 hs. Reunión de Oración y estudio Bíblico.\nSábado\n16:00 hs. Actividad con Niños\n19:00 hs. Adolescentes y jóvenes\nDomingo\n17:00 hs. Cena del Señor\n18:00 hs. Reunión General*\n*En verano, 10:00 hs.": "Wednesday\n7:30 p.m. Prayer Meeting and Bible Study.\nSaturday\n4:00 p.m. Activity with Children\n7:00 p.m. Teens and youth\nSunday\n5:00 p.m. Lord's Supper\n6:00 p.m. General Meeting*\n*In summer, 10:00 a.m.",
+  "Iglesia Cristiana Evangélica (Barrio La Cruz)": "Evangelical Christian Church (La Cruz neighborhood)",
+  "Sábado\n17:30 hs. Cena del Señor\n18:00 hs. Reunión familiar": "Saturday\n5:30 p.m. Lord's Supper\n6:00 p.m. Family meeting",
+  "Rosario: 1 al 7 de febrero\nMercedes: 8 al 14 de febrero\nEl Carmen: 15 al 21 de febrero\nRocha: 22 al 28 de febrero\nActividades para niños: 17:30.": "Rosario: February 1 to 7\nMercedes: February 8 to 14\nEl Carmen: February 15 to 21\nRocha: February 22 to 28\nChildren's activities: 5:30 p.m.",
+  "Miércoles\n18:30 hs. Estudio Bíblico\nViernes\n20:00 hs. Reunión de Adolescentes\nDomingo\n15:30 hs. Culto Familiar": "Wednesday\n6:30 p.m. Bible Study\nFriday\n8:00 p.m. Teen Meeting\nSunday\n3:30 p.m. Family Worship",
+  "Campamento Alfa": "Alfa Camp"
  },
  "push_historial": [],
  "inicio": [
@@ -1588,10 +1614,10 @@
    "id": "feb2027",
    "titulo": "Carpa Febrero 2027",
    "fechas": "1 al 28 de febrero",
-   "hora": "",
+   "hora": "20:30",
    "lugar": "4 ciudades",
    "foto": "carpa_afuera",
-   "texto": "Rosario: 1 al 7 de febrero\nMercedes: 8 al 14 de febrero\nEl Carmen: 15 al 21 de febrero\nRocha: 22 al 28 de febrero",
+   "texto": "Rosario: 1 al 7 de febrero\nMercedes: 8 al 14 de febrero\nEl Carmen: 15 al 21 de febrero\nRocha: 22 al 28 de febrero\nActividades para niños: 17:30.",
    "boton_texto": "Quiero anotarme",
    "boton_accion": "whatsapp",
    "boton_link": "",
