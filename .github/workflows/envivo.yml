@@ -1,0 +1,39 @@
+# Cartel EN VIVO solo: cada 5 minutos mira si el canal de YouTube está transmitiendo (scripts/envivo.py),
+# actualiza envivo.json (lo lee la app) y, cuando empieza una transmisión, avisa a todos en su idioma.
+# Necesita los secretos YT_API_KEY y FIREBASE_SERVICE_ACCOUNT. Se puede correr a mano desde Actions.
+name: En vivo
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: envivo
+  cancel-in-progress: false
+
+jobs:
+  envivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mirar YouTube
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 scripts/envivo.py
+
+      - name: Guardar si cambió
+        run: |
+          git config user.name "En vivo automático"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A envivo.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
+          git commit -q -m "En vivo: estado de la transmisión"
+          git pull -q --rebase origin main
+          git push -q
