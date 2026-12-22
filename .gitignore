@@ -1,0 +1,22 @@
+# Este repositorio es PÚBLICO: todo lo que se sube lo puede ver cualquiera.
+# Archivos de claves y credenciales que nunca tienen que subirse por error (por ejemplo con git add -A).
+
+# Firmas y certificados (Apple, Android)
+*.p8
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.mobileprovision
+key.properties
+
+# Variables de entorno
+.env
+.env.*
+
+# Cuentas de servicio y credenciales de Google / Firebase
+*adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json

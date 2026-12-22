@@ -76,7 +76,7 @@
       <span><small>Descárgala en</small><b>App Store</b></span>
     </a>
   </div>
-  <p class="nota" id="nota">Después de instalarla, vuelve a tocar el link. También puedes entrar en la app, en <b>Oración → Listas de Oración</b>, y poner el código.</p>
+  <p class="nota" id="nota">Si no tienes la app, bájala primero y después vuelve a tocar el link. También puedes entrar en la app, en <b>Oración → Listas de Oración</b>, y poner el código.</p>
 </main>
 <script>
   (function () {
@@ -101,12 +101,17 @@
     if (android) {
       // Abre la app en la lista; si no está instalada, Chrome va a Google Play.
       abrir.href = 'intent://lista?c=' + c + '#Intent;scheme=carpadelencuentro;package=' + PAQUETE + ';S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
+      // Sin salto automático: así se puede leer el código y las instrucciones (el link de WhatsApp ya abre la app directo).
       abrir.hidden = false;
-      // Si la app está instalada pero el link se abrió en el navegador, se prueba abrirla sola.
-      setTimeout(function () { location.href = abrir.href; }, 300);
     } else if (iphone) {
       abrir.href = 'carpadelencuentro://lista?c=' + c;
       abrir.hidden = false;
+      // Si la app no está instalada, Safari no puede abrirla y la página sigue a la vista: se va al App Store.
+      abrir.addEventListener('click', function () {
+        setTimeout(function () {
+          if (document.visibilityState === 'visible') location.href = 'https://apps.apple.com/app/id6828604270';
+        }, 1500);
+      });
     } else {
       document.getElementById('bajada').textContent = 'Abre este link desde tu celular para entrar a la lista en la app.';
       document.getElementById('sinapp').textContent = 'Baja la app';
