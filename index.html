@@ -39,10 +39,11 @@
     --suave: cubic-bezier(.2, .7, .2, 1);
   }
   *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* El fondo de la página es azul: Safari lo usa detrás de la hora y de su barra, y al estirar la página. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--noche); }
   body {
     margin: 0;
-    background: var(--papel);
+    background: var(--noche);
     color: var(--tinta);
     font: 400 17px/1.6 var(--sans);
     -webkit-font-smoothing: antialiased;
@@ -83,6 +84,10 @@
       #26336f calc(var(--fh) + 210px),
       #142160 calc(var(--fh) + 340px),
       #0a1649 calc(var(--fh) + 480px));
+  }
+  .portada::before {                   /* arriba arranca en el mismo azul del fondo, sin corte */
+    content: ""; position: absolute; inset: 0 0 auto; height: 160px; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom, var(--noche), rgba(4, 17, 58, 0));
   }
   .portada-contenido {
     grid-row: 1; grid-column: 1;
@@ -135,7 +140,7 @@
   }
 
   /* ---------- Capítulos ---------- */
-  .capitulos { padding-bottom: clamp(112px, 17vw, 184px); }
+  .capitulos { background: var(--papel); padding-bottom: clamp(112px, 17vw, 184px); }
   .capitulo { padding-top: clamp(104px, 17vw, 184px); }
   .capitulo-grilla { display: grid; gap: 56px; }
   .rotulo {
@@ -208,7 +213,7 @@
   }
 
   /* ---------- Pie ---------- */
-  .pie { background: #030c2c; color: rgba(255, 255, 255, .74); font-size: 14px; text-align: center; }
+  .pie { background: var(--noche); color: rgba(255, 255, 255, .74); font-size: 14px; text-align: center; }
   .pie .envoltura { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-block: 34px calc(34px + env(safe-area-inset-bottom)); }
   .pie nav { display: flex; flex-direction: column; align-items: center; }
   .pie a { display: inline-block; padding-block: 11px; text-decoration: none; }
