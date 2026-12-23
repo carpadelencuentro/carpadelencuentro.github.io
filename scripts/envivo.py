@@ -8,7 +8,7 @@
   (por ejemplo, porque todavía no está publicada), queda anotado en el log y se prueba de nuevo en la próxima vuelta.
 
 Gratis: la lista de videos sale del feed público del canal y el estado de cada uno de la API de YouTube
-(2 unidades por vuelta, unas 600 por día; Google da 10.000 gratis por día).
+(2 o 3 unidades por vuelta, menos de 900 por día; Google da 10.000 gratis por día).
 
 Único secreto del repositorio (Settings > Secrets and variables > Actions):
   YT_API_KEY   clave de la API de YouTube Data v3 (Google Cloud, gratis). Sin ella no hace nada.
@@ -40,6 +40,8 @@ ID = r'[A-Za-z0-9_-]{11}'
 CAMPOS = ('en_vivo', 'link', 'video', 'titulo', 'desde', 'revisado', 'avisado')
 # Una transmisión que empezó hace más de esto ya no se avisa (por ejemplo, si GitHub estuvo frenado mucho rato).
 AVISAR_HASTA = dt.timedelta(hours=2)
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+         'noviembre', 'diciembre']
 
 
 def ahora():
@@ -67,9 +69,21 @@ def pedir(url, datos=None, headers=None, metodo=None):
 
 
 def ultimos_videos():
-    """Los ids de los últimos videos del canal (el feed público incluye las transmisiones)."""
-    xml = pedir(f'https://www.youtube.com/feeds/videos.xml?channel_id={CANAL}').decode('utf-8', 'replace')
-    return re.findall(f'<yt:videoId>({ID})</yt:videoId>', xml)[:15]
+    """Los ids de los últimos videos del canal (incluye las transmisiones): del feed público o, si no contesta, de la
+    API (el feed falla a cada rato)."""
+    try:
+        xml = pedir(f'https://www.youtube.com/feeds/videos.xml?channel_id={CANAL}').decode('utf-8', 'replace')
+        ids = re.findall(f'<yt:videoId>({ID})</yt:videoId>', xml)[:15]
+        if ids:
+            return ids
+    except (RuntimeError, urllib.error.HTTPError):
+        pass
+    print('El feed del canal no contestó: se usa la API.')
+    q = urllib.parse.urlencode({'part': 'contentDetails', 'playlistId': 'UU' + CANAL[2:], 'maxResults': 15, 'key': CLAVE,
+                                'fields': 'items(contentDetails(videoId))'})
+    j = json.loads(pedir('https://www.googleapis.com/youtube/v3/playlistItems?' + q))
+    ids = [str((x.get('contentDetails') or {}).get('videoId', '')) for x in j.get('items', [])]
+    return [x for x in ids if re.fullmatch(ID, x)]
 
 
 def en_vivo(ids):
@@ -127,17 +141,49 @@ def avisar(video):
     return False
 
 
-def link_del_panel():
-    """El link que puso a mano el administrador (si ya avisó él, no se avisa de nuevo)."""
+def contenido():
+    """Lo que hay publicado en la app (es público). {} si no se pudo leer."""
     try:
         with open('admin/index.html', encoding='utf-8') as f:
-            clave = re.search(r'sb_publishable_[A-Za-z0-9_-]+', f.read())
-        if not clave:
-            return ''
-        r = pedir(f'{SUPABASE}/rest/v1/contenido?select=json&id=eq.1', headers={'apikey': clave.group(0)})
-        return str(((json.loads(r) or [{}])[0].get('json') or {}).get('config', {}).get('envivo_url', ''))
+            clave = max(re.findall(r'sb_publishable_[A-Za-z0-9_-]+', f.read()), key=len)
+        r = pedir(f'{SUPABASE}/rest/v1/contenido?select=json&id=eq.1', headers={'apikey': clave})
+        j = (json.loads(r) or [{}])[0].get('json')
+        return j if isinstance(j, dict) else {}
     except Exception:  # noqa: BLE001
-        return ''
+        return {}
+
+
+def link_del_panel():
+    """El link que puso a mano el administrador (si ya avisó él, no se avisa de nuevo)."""
+    c = contenido().get('config')
+    return str(c.get('envivo_url', '')) if isinstance(c, dict) else ''
+
+
+def dia_de_carpa(eventos, hoy):
+    """True si hoy cae en las fechas de algún encuentro («1 al 28 de febrero», «28 de enero al 3 de febrero»)."""
+    for e in eventos if isinstance(eventos, list) else []:
+        if not isinstance(e, dict):
+            continue
+        texto = f"{e.get('fechas', '')}".lower()
+        for d1, m1, d2, m2 in re.findall(r'(\d{1,2})(?: de ([a-z]+))? al? (\d{1,2}) de ([a-z]+)', texto):
+            if m2 not in MESES or (m1 and m1 not in MESES):
+                continue
+            a = (MESES.index(m1 or m2), int(d1))
+            b = (MESES.index(m2), int(d2))
+            x = (hoy.month - 1, hoy.day)
+            if (a <= x <= b) if a <= b else (x >= a or x <= b):
+                return True
+    return False
+
+
+def seguir():
+    """¿Hay que seguir mirando? Sí si hay una transmisión, o si es un día de Carpa entre las 12 y las 24 de Uruguay.
+    GitHub atrasa horas las acciones programadas: por eso, esos días, la que arranca se queda mirando."""
+    j = leer()
+    if j and j.get('en_vivo') is True:
+        return True
+    uy = ahora() - dt.timedelta(hours=3)
+    return uy.hour >= 12 and dia_de_carpa(contenido().get('eventos_extra'), uy.date())
 
 
 def leer():
@@ -199,6 +245,8 @@ def main():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--seguir']:
+        sys.exit(0 if seguir() else 1)
     try:
         main()
     except Exception as e:  # noqa: BLE001

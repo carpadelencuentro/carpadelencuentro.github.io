@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # para llamar a la siguiente
 
 concurrency:
   group: envivo
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   envivo:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -29,20 +30,34 @@ jobs:
       # Es el sha256 del archivo con finales de línea LF, como queda en GitHub. Para sacarla en la PC (carpeta del repo):
       #   python -c "import hashlib;print(hashlib.sha256(open('scripts/envivo.py','rb').read().replace(b'\r\n',b'\n')).hexdigest())"
       - name: Revisar que el script sea el aprobado
-        run: echo "29c0f01bc02c3dae2ded26c88792e8741cd6864cb3cf9de29f9031000a1568be  scripts/envivo.py" | sha256sum -c -
+        run: echo "ca5e78e6f91829a66cb38979d70b201447d10a64495ae2b550541c4265e39963  scripts/envivo.py" | sha256sum -c -
 
       # -I: Python no carga nada de la carpeta del repo (por ejemplo, un scripts/json.py), solo su biblioteca.
+      # GitHub atrasa horas las acciones programadas. Por eso, los días de Carpa (o si hay una transmisión) la que
+      # arranca se queda mirando cada 4 minutos y, antes de las 6 horas que permite GitHub, llama a la siguiente.
+      # La huella se comprueba en cada vuelta, porque «git pull» puede traer otro script.
       - name: Mirar YouTube
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-        run: python3 -I scripts/envivo.py
-
-      - name: Guardar si cambió
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "CorApps"
           git config user.email "noreply@carpadelencuentro.github.io"
-          git add -A envivo.json 2>/dev/null || true
-          if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
-          git commit -q -m "En vivo: estado de la transmisión"
-          git pull -q --rebase origin main
-          git push -q
+          huella() { echo "ca5e78e6f91829a66cb38979d70b201447d10a64495ae2b550541c4265e39963  scripts/envivo.py" | sha256sum -c --quiet -; }
+          fin=$((SECONDS + 330 * 60)); fallas=0
+          while true; do
+            huella || exit 1
+            if env -u GH_TOKEN python3 -I scripts/envivo.py; then fallas=0; else fallas=$((fallas + 1)); fi
+            git add -A envivo.json 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -q -m "En vivo: estado de la transmisión"
+              { git pull -q --rebase origin main && git push -q; } || echo "No se pudo guardar: se prueba en la próxima vuelta."
+            fi
+            huella || exit 1
+            if ! env -u GH_TOKEN -u YT_API_KEY python3 -I scripts/envivo.py --seguir; then
+              [ "$fallas" -eq 0 ]; exit
+            fi
+            if [ "$SECONDS" -ge "$fin" ]; then gh workflow run envivo.yml --ref main; exit 0; fi
+            sleep 240
+            git pull -q --rebase origin main || true
+          done

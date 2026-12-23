@@ -20,3 +20,4 @@ key.properties
 *service-account*.json
 *serviceAccount*.json
 *credentials*.json
+__pycache__/
