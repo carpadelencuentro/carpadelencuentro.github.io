@@ -196,9 +196,7 @@
     }
    ],
    "reuniones": "Miércoles\n19:00 hs. Reunión de oración y estudio bíblico\nSábado\nNiños, adolescentes y jóvenes\nDomingo\n10:00 hs. Culto principal",
-   "fotos": [
-    "https://raw.githubusercontent.com/carpadelencuentro/carpadelencuentro.github.io/main/fotos/iglesias/ciudad-de-la-costa-1.jpg"
-   ],
+   "fotos": [],
    "lat": -34.856311,
    "lng": -56.010973,
    "aprox": true
@@ -381,9 +379,7 @@
     }
    ],
    "reuniones": "Viernes\n19:00 hs. Reunión de Oración y Estudio Bíblico\nDomingo\n16:00 hs. Culto principal",
-   "fotos": [
-    "https://raw.githubusercontent.com/carpadelencuentro/carpadelencuentro.github.io/main/fotos/iglesias/la-union-1.jpg"
-   ],
+   "fotos": [],
    "lat": -34.878295,
    "lng": -56.140456,
    "aprox": false

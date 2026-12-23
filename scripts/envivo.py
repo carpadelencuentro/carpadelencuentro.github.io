@@ -1,25 +1,27 @@
 """Transmisión en vivo, sola: cada 5 minutos mira si el canal de YouTube de la Carpa está transmitiendo.
 
-- Escribe envivo.json, que es lo que lee la app para prender o apagar el cartel rojo de EN VIVO.
-- La primera vez que ve una transmisión nueva, manda un aviso push a todos los celulares, cada uno en el idioma
-  de su app (topics todos_es, todos_en y todos_de), con el link de la transmisión.
+- Escribe envivo.json, que es lo que lee la app para prender o apagar el cartel rojo de EN VIVO. El link es siempre
+  https://www.youtube.com/watch?v=<id del video>.
+- La primera vez que ve una transmisión nueva, le pide a la función aviso-envivo de Supabase que avise a todos los
+  celulares, cada uno en el idioma de su app. La función no necesita ninguna clave de aquí: comprueba sola con
+  YouTube que el video es del canal y está en vivo, y no avisa dos veces la misma transmisión. Si no contesta bien
+  (por ejemplo, porque todavía no está publicada), queda anotado en el log y se prueba de nuevo en la próxima vuelta.
 
 Gratis: la lista de videos sale del feed público del canal y el estado de cada uno de la API de YouTube
 (2 unidades por vuelta, unas 600 por día; Google da 10.000 gratis por día).
 
-Secretos del repositorio (Settings > Secrets and variables > Actions):
-  YT_API_KEY                 clave de la API de YouTube Data v3 (Google Cloud, gratis).
-  FIREBASE_SERVICE_ACCOUNT   todo el .json de la cuenta de servicio de Firebase (para los avisos).
-Sin YT_API_KEY no hace nada. Sin FIREBASE_SERVICE_ACCOUNT prende el cartel pero no manda avisos.
-Nunca se escribe ninguna clave en los logs."""
-import base64
+Único secreto del repositorio (Settings > Secrets and variables > Actions):
+  YT_API_KEY   clave de la API de YouTube Data v3 (Google Cloud, gratis). Sin ella no hace nada.
+El repositorio es público: no le cargues ningún otro secreto (los avisos los manda Supabase con los suyos).
+Nunca se escribe ninguna clave en los logs, que también son públicos.
+
+.github/workflows/envivo.yml comprueba la huella sha256 de este archivo antes de correrlo. Si lo cambias, pon la
+huella nueva en ese workflow; si no, la acción se frena."""
 import datetime as dt
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -28,20 +30,25 @@ import urllib.request
 CANAL = 'UCX-Mo-2GjNhr1QBFimSlykw'
 ARCHIVO = 'envivo.json'
 CLAVE = os.environ.get('YT_API_KEY', '').strip()
-CUENTA = os.environ.get('FIREBASE_SERVICE_ACCOUNT', '').strip()
 SUPABASE = 'https://iqmfcreqirwhlxgldvig.supabase.co'
-# Los textos del aviso, iguales a los de la app, el panel y la función enviar-aviso.
-TEXTOS = {
-    'todos_es': ('🔴 Estamos en vivo', 'La Carpa del Encuentro está transmitiendo en vivo. Toca para verla.'),
-    'todos_en': ("🔴 We're live", 'Carpa del Encuentro is streaming live. Tap to watch.'),
-    'todos_de': ('🔴 Wir sind live', 'Carpa del Encuentro überträgt gerade live. Tippe zum Ansehen.'),
-}
+# La función que manda el aviso de EN VIVO a todos. Se llama sin clave.
+AVISO = SUPABASE + '/functions/v1/aviso-envivo'
+ESPERA_AVISO = 45  # segundos
+# El id de un video de YouTube: 11 letras, números, - o _.
+ID = r'[A-Za-z0-9_-]{11}'
+# Los campos de envivo.json: cualquier otra cosa que aparezca en el archivo se descarta.
+CAMPOS = ('en_vivo', 'link', 'video', 'titulo', 'desde', 'revisado', 'avisado')
 # Una transmisión que empezó hace más de esto ya no se avisa (por ejemplo, si GitHub estuvo frenado mucho rato).
 AVISAR_HASTA = dt.timedelta(hours=2)
 
 
 def ahora():
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+
+def para_log(x, largo=200):
+    """Un texto para el log (que es público): en una sola línea y corto."""
+    return ''.join(c for c in str(x) if c.isprintable())[:largo]
 
 
 def pedir(url, datos=None, headers=None, metodo=None):
@@ -62,7 +69,7 @@ def pedir(url, datos=None, headers=None, metodo=None):
 def ultimos_videos():
     """Los ids de los últimos videos del canal (el feed público incluye las transmisiones)."""
     xml = pedir(f'https://www.youtube.com/feeds/videos.xml?channel_id={CANAL}').decode('utf-8', 'replace')
-    return re.findall(r'<yt:videoId>([\w-]{11})</yt:videoId>', xml)[:15]
+    return re.findall(f'<yt:videoId>({ID})</yt:videoId>', xml)[:15]
 
 
 def en_vivo(ids):
@@ -74,63 +81,57 @@ def en_vivo(ids):
     j = json.loads(pedir('https://www.googleapis.com/youtube/v3/videos?' + q))
     for v in j.get('items', []):
         d = v.get('liveStreamingDetails') or {}
-        if v.get('snippet', {}).get('liveBroadcastContent') == 'live' and d.get('actualStartTime') and not d.get('actualEndTime'):
-            return v['id'], v['snippet'].get('title', ''), d['actualStartTime']
+        # Solo uno de los ids que se pidieron, así el link siempre es de un video de YouTube del canal.
+        if (v.get('id') in ids and v.get('snippet', {}).get('liveBroadcastContent') == 'live'
+                and d.get('actualStartTime') and not d.get('actualEndTime')):
+            return v['id'], str(v['snippet'].get('title', '')), str(d['actualStartTime'])
     return None
 
 
-def b64(b):
-    return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
-
-
-def acceso_firebase(cuenta):
-    """Token de Google para mandar avisos (firmado con openssl, que viene en GitHub Actions)."""
-    t = int(time.time())
-    cabeza = b64(json.dumps({'alg': 'RS256', 'typ': 'JWT'}).encode())
-    cuerpo = b64(json.dumps({'iss': cuenta['client_email'], 'scope': 'https://www.googleapis.com/auth/firebase.messaging',
-                             'aud': 'https://oauth2.googleapis.com/token', 'iat': t, 'exp': t + 3600}).encode())
-    with tempfile.NamedTemporaryFile('w', suffix='.pem', delete=False) as f:
-        f.write(cuenta['private_key'])
-        pem = f.name
+def empezo(desde):
+    """Cuándo empezó la transmisión (si YouTube manda una fecha rara, se toma como recién empezada)."""
     try:
-        firma = subprocess.run(['openssl', 'dgst', '-sha256', '-sign', pem], input=f'{cabeza}.{cuerpo}'.encode(),
-                               capture_output=True, check=True).stdout
-    finally:
-        os.remove(pem)
-    jwt = f'{cabeza}.{cuerpo}.{b64(firma)}'
-    r = pedir('https://oauth2.googleapis.com/token', urllib.parse.urlencode(
-        {'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion': jwt}).encode(),
-        {'Content-Type': 'application/x-www-form-urlencoded'})
-    return json.loads(r)['access_token']
+        t = dt.datetime.fromisoformat(desde.replace('Z', '+00:00'))
+    except ValueError:
+        return ahora()
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 
 
-def avisar(link):
-    """El push a todos, cada uno en su idioma. Devuelve los topics a los que salió."""
-    if not CUENTA:
-        print('Sin FIREBASE_SERVICE_ACCOUNT: el cartel se prende, pero no se manda aviso.')
-        return []
-    cuenta = json.loads(CUENTA)
-    acceso = acceso_firebase(cuenta)
-    azar = os.urandom(6).hex()
-    data = {'accion': 'link', 'link': link, 'id': f'{int(time.time() * 1000):x}-{azar}'}
-    salieron = []
-    for topic, (titulo, texto) in TEXTOS.items():
-        msg = {'message': {'topic': topic, 'notification': {'title': titulo, 'body': texto}, 'data': data,
-                           'android': {'priority': 'high', 'notification': {'channel_id': 'avisos'}},
-                           'apns': {'payload': {'aps': {'sound': 'default'}}}}}
+def avisar(video):
+    """Le pide a aviso-envivo que avise a todos. True si la transmisión quedó avisada (ahora o antes)."""
+    pedido = urllib.request.Request(AVISO, data=json.dumps({'video': video}).encode(),
+                                    headers={'Content-Type': 'application/json'}, method='POST')
+    # Un solo intento por vuelta: si no contesta bien, se prueba en la próxima (la función no avisa dos veces).
+    try:
         try:
-            pedir(f'https://fcm.googleapis.com/v1/projects/{cuenta["project_id"]}/messages:send', json.dumps(msg).encode(),
-                  {'Authorization': 'Bearer ' + acceso, 'Content-Type': 'application/json'})
-            salieron.append(topic)
-        except Exception as e:  # noqa: BLE001 — un idioma que falla no frena los otros
-            print(f'No salió el aviso a {topic}: {type(e).__name__} {getattr(e, "code", "")}')
-    return salieron
+            with urllib.request.urlopen(pedido, timeout=ESPERA_AVISO) as r:
+                codigo, cuerpo = r.status, r.read(20000)
+        except urllib.error.HTTPError as e:
+            codigo, cuerpo = e.code, e.read(20000)
+    except Exception as e:  # noqa: BLE001 — sin red o sin respuesta a tiempo
+        print(f'No se pudo llamar a aviso-envivo ({type(e).__name__}): se prueba de nuevo en la próxima vuelta.')
+        return False
+    try:
+        j = json.loads(cuerpo)
+    except ValueError:
+        j = None
+    j = j if isinstance(j, dict) else {}
+    if 200 <= codigo < 300 and j.get('ok') is True and (j.get('enviado') is True or j.get('ya') is True):
+        print('Aviso de EN VIVO enviado a todos.' if j.get('enviado') is True else 'Esta transmisión ya estaba avisada.')
+        return True
+    porque = para_log(j.get('error') or j.get('message') or '')
+    print(f'aviso-envivo no avisó (respondió {codigo}{": " + porque if porque else ""}): '
+          'se prueba de nuevo en la próxima vuelta.')
+    if codigo == 404:
+        print('Si todavía no se publicó la función aviso-envivo en Supabase, es normal: el cartel se prende igual.')
+    return False
 
 
 def link_del_panel():
     """El link que puso a mano el administrador (si ya avisó él, no se avisa de nuevo)."""
     try:
-        clave = re.search(r'sb_publishable_[\w-]+', open('admin/index.html', encoding='utf-8').read())
+        with open('admin/index.html', encoding='utf-8') as f:
+            clave = re.search(r'sb_publishable_[A-Za-z0-9_-]+', f.read())
         if not clave:
             return ''
         r = pedir(f'{SUPABASE}/rest/v1/contenido?select=json&id=eq.1', headers={'apikey': clave.group(0)})
@@ -139,47 +140,66 @@ def link_del_panel():
         return ''
 
 
+def leer():
+    """Lo que dejó la vuelta anterior. None si envivo.json no es el archivo de siempre (entonces se reescribe)."""
+    if not os.path.lexists(ARCHIVO):
+        return {}
+    if os.path.islink(ARCHIVO):
+        return None
+    try:
+        with open(ARCHIVO, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) else None
+
+
+def guardar(datos):
+    # Si en lugar del archivo hay un enlace (symlink), se reemplaza por un archivo común.
+    if os.path.islink(ARCHIVO):
+        os.remove(ARCHIVO)
+    with open(ARCHIVO, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+
+
 def main():
     if not CLAVE:
         print('Falta el secreto YT_API_KEY: no se revisa la transmisión.')
         return
-    antes = {}
-    if os.path.exists(ARCHIVO):
-        antes = json.load(open(ARCHIVO, encoding='utf-8'))
+    j = leer()
+    antes = {k: j[k] for k in CAMPOS if isinstance(j.get(k), (str, bool))} if j is not None else {}
+    avisado = antes.get('avisado', '')
+    if not (isinstance(avisado, str) and re.fullmatch(ID, avisado)):
+        avisado = ''
     vivo = en_vivo(ultimos_videos())
     if not vivo:
-        if antes.get('en_vivo'):
-            nuevo = {**antes, 'en_vivo': False, 'link': '', 'revisado': ahora().isoformat()}
-            json.dump(nuevo, open(ARCHIVO, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-            print('Terminó la transmisión.')
-        else:
+        if j is not None and j.get('en_vivo') in (None, False) and not j.get('link'):
             print('No hay transmisión.')
+        else:
+            guardar({**antes, 'en_vivo': False, 'link': '', 'revisado': ahora().isoformat(), 'avisado': avisado})
+            print('Terminó la transmisión.' if j and j.get('en_vivo') is True
+                  else 'envivo.json no estaba bien: quedó sin transmisión.')
         return
     video, titulo, desde = vivo
-    link = f'https://www.youtube.com/watch?v={video}'
-    nuevo = {'en_vivo': True, 'link': link, 'video': video, 'titulo': titulo, 'desde': desde,
-             'revisado': ahora().isoformat(), 'avisado': antes.get('avisado', '')}
-    empezo = dt.datetime.fromisoformat(desde.replace('Z', '+00:00'))
-    if antes.get('avisado') != video:
+    nuevo = {'en_vivo': True, 'link': f'https://www.youtube.com/watch?v={video}', 'video': video, 'titulo': titulo,
+             'desde': desde, 'revisado': ahora().isoformat(), 'avisado': avisado}
+    if avisado != video:
         if video in link_del_panel():
             print('El administrador ya puso esta transmisión y avisó desde la app o el panel.')
-        elif ahora() - empezo > AVISAR_HASTA:
+            nuevo['avisado'] = video
+        elif ahora() - empezo(desde) > AVISAR_HASTA:
             print('La transmisión empezó hace mucho: no se avisa.')
-        else:
-            salieron = avisar(link)
-            print('Aviso enviado a: ' + (', '.join(salieron) or 'ninguno'))
-            if not salieron and CUENTA:
-                # No salió a nadie: se reintenta en la próxima vuelta.
-                nuevo['avisado'] = antes.get('avisado', '')
-                json.dump(nuevo, open(ARCHIVO, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-                return
-        nuevo['avisado'] = video
-    json.dump(nuevo, open(ARCHIVO, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'En vivo: {titulo}')
+            nuevo['avisado'] = video
+        elif avisar(video):
+            nuevo['avisado'] = video
+        # Si no quedó avisada, «avisado» queda como estaba y se prueba de nuevo en la próxima vuelta.
+    guardar(nuevo)
+    print(f'En vivo: {para_log(titulo)}')
 
 
 if __name__ == '__main__':
     try:
         main()
     except Exception as e:  # noqa: BLE001
-        sys.exit(f'Falló la revisión: {type(e).__name__}: {e}'[:400])
+        sys.exit(para_log(f'Falló la revisión: {type(e).__name__}: {e}', 400))

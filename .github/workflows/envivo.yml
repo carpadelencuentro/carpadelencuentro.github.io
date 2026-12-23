@@ -1,6 +1,8 @@
-# Cartel EN VIVO solo: cada 5 minutos mira si el canal de YouTube está transmitiendo (scripts/envivo.py),
-# actualiza envivo.json (lo lee la app) y, cuando empieza una transmisión, avisa a todos en su idioma.
-# Necesita los secretos YT_API_KEY y FIREBASE_SERVICE_ACCOUNT. Se puede correr a mano desde Actions.
+# Cartel EN VIVO solo: cada 5 minutos mira si el canal de YouTube está transmitiendo (scripts/envivo.py) y
+# actualiza envivo.json (lo lee la app). Cuando empieza una transmisión, le pide a la función aviso-envivo de
+# Supabase que avise a todos en su idioma; la función usa sus propios secretos, que están en Supabase.
+# Necesita un solo secreto: YT_API_KEY. FIREBASE_SERVICE_ACCOUNT ya no se usa: no lo cargues NUNCA en este repo,
+# que es público (si está cargado, bórralo). Se puede correr a mano desde Actions > En vivo > Run workflow.
 name: En vivo
 
 on:
@@ -20,18 +22,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Solo corre el script aprobado: el token del panel puede cambiar scripts/, pero no este archivo.
+      # CADA VEZ QUE SE CAMBIE scripts/envivo.py HAY QUE ACTUALIZAR ESTA HUELLA, o la acción se frena.
+      # Es el sha256 del archivo con finales de línea LF, como queda en GitHub. Para sacarla en la PC (carpeta del repo):
+      #   python -c "import hashlib;print(hashlib.sha256(open('scripts/envivo.py','rb').read().replace(b'\r\n',b'\n')).hexdigest())"
+      - name: Revisar que el script sea el aprobado
+        run: echo "29c0f01bc02c3dae2ded26c88792e8741cd6864cb3cf9de29f9031000a1568be  scripts/envivo.py" | sha256sum -c -
+
+      # -I: Python no carga nada de la carpeta del repo (por ejemplo, un scripts/json.py), solo su biblioteca.
       - name: Mirar YouTube
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: python3 scripts/envivo.py
+        run: python3 -I scripts/envivo.py
 
       - name: Guardar si cambió
         run: |
-          git config user.name "En vivo automático"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "CorApps"
+          git config user.email "noreply@carpadelencuentro.github.io"
           git add -A envivo.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
           git commit -q -m "En vivo: estado de la transmisión"

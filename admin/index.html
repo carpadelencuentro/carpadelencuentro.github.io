@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; img-src 'self' data: blob: https:; connect-src https://api.github.com https://translate.googleapis.com https://oauth2.googleapis.com https://fcm.googleapis.com https://raw.githubusercontent.com https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; img-src 'self' data: blob: https:; connect-src https://api.github.com https://translate.googleapis.com https://raw.githubusercontent.com https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · Carpa del Encuentro</title>
@@ -240,7 +240,7 @@
     <h2>Entrar al panel</h2>
     <label for="pass">Contraseña de administrador</label>
     <input id="pass" type="password" autocomplete="current-password" maxlength="200">
-    <label class="check-fila" style="font-weight:600"><input id="recordarme" class="check" type="checkbox" checked> Mantener la sesión abierta en esta compu (no lo marques en una compu prestada)</label>
+    <label class="check-fila" style="font-weight:600"><input id="recordarme" class="check" type="checkbox"> Mantener la sesión abierta en esta computadora por 7 días (no lo marques en una computadora prestada o compartida)</label>
     <div class="acciones"><button class="btn" id="entrar" type="button">Entrar</button></div>
     <p id="loginEstado" class="ayuda" style="margin-top:10px" aria-live="polite"></p>
 
@@ -261,6 +261,7 @@
 
   <section id="panel" class="oculto">
     <div id="avisoDb" class="card alerta oculto" role="status"></div>
+    <div id="avisoClaves" class="card oculto" role="status"></div>
     <nav class="tabs" id="tabs"></nav>
     <div id="vista"></div>
   </section>
@@ -297,9 +298,17 @@ const REPO = 'carpadelencuentro.github.io';
 const SUPABASE_URL = 'https://iqmfcreqirwhlxgldvig.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_m5-9aa0bdvwbgHpI4znfTw_a4cO85hE';
 const SUPA_EMAIL = 'panel@carpadelencuentro.github.io';
+// Identidad neutra de todo lo que el panel guarda en GitHub. Sin esto, GitHub firma con la cuenta dueña de la clave.
+const FIRMA = { name: 'CorApps', email: 'noreply@carpadelencuentro.github.io' };
 let datos = null, sha = null, sucio = false, tab = 'novedades';
-// Claves descifradas (GitHub y Firebase): viven solo en esta variable, nunca en el navegador.
+// La clave de GitHub descifrada ({ github }): vive solo en esta variable, nunca en el navegador.
+// Los avisos push los manda la función enviar-aviso de Supabase: el panel ya no tiene la clave de Firebase.
 let secretos = null, formatoViejo = false, pendiente = null;
+// Dónde está la configuración cifrada: 'tabla' (public.panel_claves de la base en línea, que solo lee el usuario
+// del panel) o 'archivo' (clave.json, público en GitHub: así era antes del SQL nuevo). llaveSobre es la llave que
+// la abre ({ k, sal, iter }: la usa la sesión recordada). estadoTabla: qué se encontró en la tabla al entrar
+// ('ok', 'vacia', 'no-existe', 'sin-sesion', 'apagada', 'error' o 'mala').
+let fuenteClaves = 'archivo', llaveSobre = null, estadoTabla = '', motivoTabla = '';
 
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
@@ -417,6 +426,10 @@ function textosATraducir() {
     (Array.isArray(e.noches) ? e.noches : []).forEach((x) => add(x && x.titulo));
   });
   (Array.isArray(datos.paginas) ? datos.paginas : []).forEach((p) => { add(p.titulo); (Array.isArray(p.bloques) ? p.bloques : []).forEach((b) => { add(b.texto); add(b.cita); }); });
+  // Bloques agregados desde la app al final de una pantalla (extras): si no van acá, al guardar se pierde su inglés.
+  Object.values(datos.extras && typeof datos.extras === 'object' ? datos.extras : {}).forEach((xs) => (Array.isArray(xs) ? xs : []).forEach((b) => {
+    if (b && typeof b === 'object' && b.tipo !== 'video' && b.tipo !== 'foto') { add(b.texto); add(b.cita); }
+  }));
   return [...new Set(xs)];
 }
 
@@ -479,6 +492,7 @@ function abrirDialogo(titulo, campos, alAgregar) {
     if (c.valor != null) input.value = c.valor;
     if (c.placeholder) input.placeholder = c.placeholder;
     if (c.max) input.maxLength = c.max;
+    if (c.soloLectura) input.readOnly = true;
     if (c.mayusculas) {
       input.setAttribute('autocapitalize', 'characters'); input.setAttribute('autocomplete', 'off'); input.spellcheck = false;
       input.addEventListener('input', () => {
@@ -606,7 +620,7 @@ function imgFoto(f, carpeta, clase) {
 // ---------- Inicio: las tarjetas grandes de la pantalla de Inicio de la app ----------
 // Las mismas que trae la app de fábrica (lib/contenido.dart, seccionesBase): mientras no se guarden acá, la app usa esas.
 const SECCIONES_BASE = [
-  { id: 'eventos', titulo: 'Carpa Salto 2026', sub: '22 al 26 de setiembre', pill: 'Eventos', foto: 'carpa', accion: 'eventos', link: '', visible: true },
+  { id: 'eventos', titulo: 'Carpa Febrero 2027', sub: 'Rosario, Mercedes, El Carmen y Rocha', pill: 'Eventos', foto: 'carpa', accion: 'eventos', link: '', visible: true },
   { id: 'predicas', titulo: 'Mensajes', sub: 'Escucha las charlas más destacadas', pill: '', foto: 'predicas', accion: 'predicas', link: '', visible: true },
   { id: 'oracion', titulo: 'Oración', sub: 'Podemos orar por ti', pill: '', foto: 'oracion', accion: 'oracion', link: '', visible: true },
   { id: 'iglesias', titulo: 'Iglesias cerca', sub: 'Encuentra dónde congregarte', pill: '', foto: 'iglesias', accion: 'iglesias', link: '', visible: true },
@@ -622,7 +636,7 @@ const FOTOS_APP = [
   ['predicas', 'Predicador (1)'], ['predica_1', 'Predicador (2)'], ['predica_2', 'Predicador (3)'], ['predica_3', 'Predicador (4)'],
   ['oracion', 'Mesa de oración'], ['iglesias', 'Gente de la iglesia'], ['ofrendar', 'Trigo'], ['misioneros', 'Los misioneros (van pasando)'], ['mundo', 'Mapa y Biblia'],
   ['contenidos', 'Logos de los canales'],
-  ['ninos_juegos', 'Niños jugando'], ['ninos_pintando', 'Niños pintando'], ['conocer_ninos', 'Niños y el bus'], ['conocer_bus', 'El bus'],
+  ['ninos_juegos', 'Ronda junto al bus'], ['ninos_pintando', 'Armando la carpa'], ['conocer_ninos', 'Niños y el bus'], ['conocer_bus', 'El bus'],
 ];
 const ACCIONES_INICIO = [
   ['eventos', 'Ir a Eventos'], ['predicas', 'Ir a Mensajes'], ['oracion', 'Ir a Oración'], ['biblia', 'Ir a Biblia'],
@@ -862,11 +876,11 @@ const TEXTOS_APP = [
     ['inicio.lema', 'Frase de arriba de las tarjetas', 'Llevando esperanza en Jesucristo'],
   ] },
   { pantalla: 'eventos', nombre: 'Eventos', ayuda: 'Es el evento actual: la primera sub-pestaña de Eventos. Para pasar a la próxima campaña cámbiale el nombre, la foto, los textos y las palabras de sus videos; y suma la que terminó en Anteriores (más abajo). Entre una campaña y otra puedes ocultarlo para que se vea solo Anteriores.', campos: [
-    ['eventos.pestana', 'Nombre de la sub-pestaña (al lado de Anteriores)', 'Salto 2026', { max: MAX_PESTANA_EVENTO }],
-    ['eventos.titulo', 'Nombre del evento (tarjeta grande y Programa)', 'Carpa Salto 2026'],
-    ['eventos.fechas_largas', 'Fechas (debajo del nombre)', 'Martes 22 a sábado 26 de setiembre'],
-    ['eventos.fechas', 'Fechas (cuadrito)', '22 al 26 set'],
-    ['eventos.hora', 'Hora (cuadrito)', '20:00'],
+    ['eventos.pestana', 'Nombre de la sub-pestaña (al lado de Anteriores)', 'Febrero 2027', { max: MAX_PESTANA_EVENTO }],
+    ['eventos.titulo', 'Nombre del evento (tarjeta grande y Programa)', 'Carpa Febrero 2027'],
+    ['eventos.fechas_largas', 'Fechas (debajo del nombre)', 'Rosario, Mercedes, El Carmen y Rocha'],
+    ['eventos.fechas', 'Fechas (cuadrito)', '1 al 28 feb'],
+    ['eventos.hora', 'Hora (cuadrito)', '20:30'],
     ['eventos.entrada', 'Entrada (cuadrito)', 'Gratis'],
     ['eventos.noches_titulo', 'Título de los videos de las noches', 'Las noches en video'],
   ] },
@@ -874,7 +888,7 @@ const TEXTOS_APP = [
     ['eventos.lema', 'Frase del evento', '"Prepárate para tu encuentro con Jesucristo"'],
     ['eventos.anotarse_titulo', 'Título para anotarse', '¿Quieres anotarte en este evento?'],
     ['eventos.anotarse_texto', 'Texto para anotarse (debajo del título)', 'Escríbenos al 091 800 800'],
-    ['eventos.anotarse_mensaje', 'Mensaje de WhatsApp al anotarse', 'Hola, quiero anotarme en Carpa Salto 2026. Les escribo desde la app.', { multilinea: true, max: 300, soloEs: true, ayuda: 'Es el mensaje que aparece ya escrito en WhatsApp cuando alguien toca para anotarse. Va siempre en español (lo lee el equipo), aunque la app esté en inglés.' }],
+    ['eventos.anotarse_mensaje', 'Mensaje de WhatsApp al anotarse', 'Hola, quiero anotarme en Carpa Febrero 2027. Les escribo desde la app.', { multilinea: true, max: 300, soloEs: true, ayuda: 'Es el mensaje que aparece ya escrito en WhatsApp cuando alguien toca para anotarse. Va siempre en español (lo lee el equipo), aunque la app esté en inglés.' }],
   ] },
   { pantalla: 'predicas', nombre: 'Mensajes', campos: [
     ['predicas.destacadas_titulo', 'Título de los destacados', 'Destacados'],
@@ -903,6 +917,8 @@ const INGLES_APP = {
   'Inicio': 'Home', 'Eventos': 'Events', 'Mensajes': 'Sermons', 'Oración': 'Prayer', 'Biblia': 'Bible',
   'Llevando esperanza en Jesucristo': 'Bringing hope in Jesus Christ',
   'Carpa Salto 2026': 'Salto Tent 2026', 'Martes 22 a sábado 26 de setiembre': 'Tuesday 22 to Saturday 26 September',
+  'Carpa Febrero 2027': 'February 2027 Tent', 'Febrero 2027': 'February 2027', 'Rosario, Mercedes, El Carmen y Rocha': 'Rosario, Mercedes, El Carmen and Rocha',
+  '1 al 28 feb': 'Feb 1–28',
   '22 al 26 set': 'Sep 22–26', 'Gratis': 'Free', 'Fechas': 'Dates', 'Hora': 'Time', 'Entrada': 'Entry',
   '"Prepárate para tu encuentro con Jesucristo"': '"Get ready for your encounter with Jesus Christ"',
   'Las noches en video': 'The nights on video', '¿Quieres anotarte en este evento?': 'Would you like to sign up for this event?',
@@ -1020,8 +1036,8 @@ function extrasEvento(tx, conFoco, deFabrica) {
     selectorFoto(() => 'evento-' + sanitizarNombre(valorTexto('eventos.titulo')), ponerFoto));
 
   const cajaVideos = campo('Videos del evento (palabras de sus títulos)', tx, 'eventos.videos', {
-    max: MAX_VIDEOS_EVENTO, placeholder: 'Vacío = las noches de Salto 2026', alCambiar: deFabrica(tx, 'eventos.videos'),
-    ayuda: 'Palabras que aparecen en el título de los videos de YouTube de este evento, separadas por coma. Ej.: Paysandú. Vacío = las noches de Salto 2026. No importan mayúsculas ni tildes. Si la ciudad ya tuvo campaña otros años, suma el año (ej.: Paysandú, 2027) y van solo los videos publicados ese año. Mientras no haya ninguno, la app dice que van a aparecer cuando se transmitan.' });
+    max: MAX_VIDEOS_EVENTO, placeholder: 'Vacío = 2027, Rosario, Mercedes, El Carmen, Rocha', alCambiar: deFabrica(tx, 'eventos.videos'),
+    ayuda: 'Palabras que aparecen en el título de los videos de YouTube de este evento, separadas por coma. Ej.: Paysandú. Vacío = los de fábrica de la app (2027, Rosario, Mercedes, El Carmen, Rocha). No importan mayúsculas ni tildes. Si la ciudad ya tuvo campaña otros años, suma el año (ej.: Paysandú, 2027) y van solo los videos publicados ese año. Mientras no haya ninguno, la app dice que van a aparecer cuando se transmitan.' });
 
   const oculto = el('input', { type: 'checkbox', class: 'check' });
   oculto.checked = valorTexto('eventos.oculto') === 'si';
@@ -1065,7 +1081,7 @@ function cajaAnteriores(conFoco) {
   const xs = anteriores(), lleno = xs.length >= MAX_ANTERIORES;
   return el('div', { class: 'card' },
     el('h3', { text: 'Pantalla Eventos › Anteriores' }),
-    el('p', { class: 'ayuda', text: 'Los años de campañas pasadas, en este orden. Al tocar uno, la app muestra los videos del canal publicados ese año cuyo título tiene alguna de sus palabras. Cuando termine el evento actual, agrega su año acá.' }),
+    el('p', { class: 'ayuda', text: 'Los años de campañas pasadas, en este orden. Al tocar uno, la app muestra los videos del canal publicados ese año cuyo título tiene alguna de sus palabras. Cuando termine el evento actual, agrega su año aquí.' }),
     el('div', { class: 'acciones', style: 'margin:0 0 12px' }, el('button', { class: 'btn', type: 'button', text: '+ Agregar año', ...(lleno ? { disabled: '' } : {}), on: { click: nuevoAnio } })),
     lleno ? el('p', { class: 'ayuda', text: `Ya hay ${MAX_ANTERIORES} años, que es el máximo: borra alguno para agregar otro.` }) : null,
     xs.length ? null : el('p', { class: 'ayuda error', text: 'No queda ningún año: la app va a mostrar la lista de siempre (2021 a 2026).' }),
@@ -1672,14 +1688,17 @@ function revisarPantallas() {
 }
 
 const TABS = [
-  ['inicio', 'Inicio'], ['textos', 'Pestañas y textos'], ['paginas', 'Pantallas'], ['novedades', 'Novedades'], ['push', 'Notificaciones push'], ['campanas', 'Listas'], ['muro', 'Pedidos de oración'], ['vivo', 'En vivo y encuentro'], ['brou', 'Cuenta BROU'],
+  ['inicio', 'Inicio'], ['textos', 'Pestañas y textos'], ['paginas', 'Pantallas'], ['novedades', 'Novedades'], ['push', 'Notificaciones push'], ['campanas', 'Listas'], ['muro', 'Pedidos de oración'], ['fotos', 'Fotos a sacar'], ['vivo', 'En vivo y encuentro'], ['brou', 'Cuenta BROU'],
   ['iglesias', 'Iglesias'], ['misioneros', 'Misioneros'], ['app', 'Actualización'], ['seguridad', 'Seguridad'],
 ];
 
 function irA(id) { tab = id; if (id !== 'muro') pararMuro(); pintarTabs(); pintar(); window.scrollTo(0, 0); }
 
 function pintarTabs() {
-  $('#tabs').replaceChildren(...TABS.map(([id, t]) => el('button', { type: 'button', class: id === tab ? 'on' : '', text: t, on: { click: () => irA(id) } })));
+  // Los pedidos para sacar fotos se cuentan en la pestaña, así se ven apenas se entra.
+  if (supa && datos && !sacar.lista && !sacar.cargando) setTimeout(cargarFotos, 0);
+  const n = (sacar.lista || []).filter((p) => !p.resuelto).length;
+  $('#tabs').replaceChildren(...TABS.map(([id, nombre]) => [id, id === 'fotos' && n ? `${nombre} (${n})` : nombre]).map(([id, t]) => el('button', { type: 'button', class: id === tab ? 'on' : '', text: t, on: { click: () => irA(id) } })));
 }
 
 function pintar() {
@@ -1712,7 +1731,7 @@ function pintar() {
   } else if (tab === 'vivo') {
     v.replaceChildren(
       el('h2', { text: 'En vivo' }),
-      el('p', { class: 'ayuda', text: 'La app detecta sola cuando el canal de YouTube está transmitiendo. Si quieres mostrar el cartel EN VIVO con otro link, pégalo acá. Cuando termine, bórralo.' }),
+      el('p', { class: 'ayuda', text: 'La app detecta sola cuando el canal de YouTube está transmitiendo. Si quieres mostrar el cartel EN VIVO con otro link, pégalo aquí. Cuando termine, bórralo.' }),
       el('div', { class: 'card' }, campo('Link de la transmisión (opcional)', cfg, 'envivo_url', { placeholder: 'https://www.youtube.com/watch?v=...', https: true, max: 300, ayuda: 'Al guardar un link nuevo, el panel te pregunta si quieres mandar un aviso a todos los celulares de que la Carpa está en vivo (a cada uno le llega en su idioma).' })),
       el('h2', { text: 'Próximo encuentro' }),
       el('p', { class: 'ayuda', text: 'Si dejas el título vacío, el cuadro no aparece en la app.' }),
@@ -1730,7 +1749,7 @@ function pintar() {
   } else if (tab === 'app') {
     v.replaceChildren(
       el('h2', { text: 'Actualización de la app' }),
-      el('p', { class: 'ayuda', text: 'Cuando salga una versión nueva en el App Store, pon acá su número: al abrir la app, a quien tenga un iPhone con una versión anterior le aparece el cartel para actualizar. En Android no hace falta: la app se actualiza sola apenas la versión sale en Google Play.' }),
+      el('p', { class: 'ayuda', text: 'Cuando salga una versión nueva en el App Store, pon aquí su número: al abrir la app, a quien tenga un iPhone con una versión anterior le aparece el cartel para actualizar. En Android no hace falta: la app se actualiza sola apenas la versión sale en Google Play.' }),
       el('div', { class: 'card' },
         campo('Versión nueva en iPhone (ej: 1.0.4)', cfg, 'version_app', { max: 20 }),
         campo('Link de iPhone', cfg, 'actualizar_url_ios', { placeholder: 'https://apps.apple.com/app/id...', https: true, max: 300 })));
@@ -1741,6 +1760,7 @@ function pintar() {
   else if (tab === 'paginas') pintarPaginas(v);
   else if (tab === 'push') pintarPush(v);
   else if (tab === 'muro') pintarMuro(v);
+  else if (tab === 'fotos') pintarFotos(v);
   else if (tab === 'campanas') pintarCampanas(v);
   else if (tab === 'seguridad') pintarSeguridad(v);
 }
@@ -1995,7 +2015,7 @@ async function subirFoto(archivo, base, decir) {
   decir('Subiendo...');
   let nombre = await nombreLibre(base);
   for (let intento = 0; intento < 3; intento++) {
-    const r = await api('contents/fotos/' + nombre, { method: 'PUT', body: JSON.stringify({ message: 'Panel: foto ' + nombre, content: contenido }) });
+    const r = await api('contents/fotos/' + nombre, { method: 'PUT', body: JSON.stringify({ message: 'Panel: foto ' + nombre, content: contenido, author: FIRMA, committer: FIRMA }) });
     if (r.ok) {
       const url = `https://raw.githubusercontent.com/${DUENO}/${REPO}/main/fotos/${nombre}`;
       vistasPrevias.set(url, previa);
@@ -2007,20 +2027,23 @@ async function subirFoto(archivo, base, decir) {
   throw new Error('No se pudo subir la foto. Prueba de nuevo.');
 }
 
-// ---------- Notificaciones push (Firebase Cloud Messaging) ----------
+// ---------- Notificaciones push ----------
+// Las manda la función enviar-aviso de Supabase (Firebase Cloud Messaging): la clave de Firebase vive solo allá,
+// como secreto. El panel la llama con la sesión del usuario del panel.
 const ACCIONES_PUSH = [['inicio', 'Inicio'], ['predicas', 'Mensajes'], ['encuentros', 'Eventos'], ['link', 'Un link (https)']];
 const MAX_TITULO_PUSH = 65, MAX_TEXTO_PUSH = 240;
 const pushVacio = () => ({ titulo: '', texto: '', titulo_en: '', texto_en: '', titulo_de: '', texto_de: '', accion: 'inicio', link: '' });
 // Qué traducciones se corrigieron a mano (esas ya no se pisan al seguir escribiendo en español).
 const pushManualVacio = () => ({ titulo_en: false, texto_en: false, titulo_de: false, texto_de: false });
 // pushOrigen: de qué español salió cada traducción automática (para no mandar una traducción vieja).
-let push = pushVacio(), pushManual = pushManualVacio(), pushOrigen = {}, pushResultado = null, accesoFcm = null;
+let push = pushVacio(), pushManual = pushManualVacio(), pushOrigen = {}, pushResultado = null;
 
 const fechaLinda = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-UY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 const nombreAccion = (a) => (ACCIONES_PUSH.find(([x]) => x === a) || [, 'Inicio'])[1];
 
 function pintarPush(v) {
-  const hayFirebase = !!(secretos && secretos.firebase);
+  // Sin la sesión del usuario del panel, la función no manda nada.
+  const puedeEnviar = !!supa;
   const celular = (nombre) => {
     const t = el('b'), x = el('p');
     const caja = el('div', {},
@@ -2032,9 +2055,9 @@ function pintarPush(v) {
   const celEs = celular('Celular en español'), celEn = celular('Celular en inglés'), celDe = celular('Celular en alemán');
   const poner = (nodo, texto, vacio) => { nodo.textContent = texto.trim() || vacio; nodo.classList.toggle('vacio', !texto.trim()); };
   const refrescar = () => {
-    poner(celEs.t, push.titulo, 'Título del aviso'); poner(celEs.x, push.texto, 'Acá se ve el mensaje.');
-    poner(celEn.t, push.titulo_en, 'Título en inglés'); poner(celEn.x, push.texto_en, 'Acá se ve el mensaje en inglés.');
-    poner(celDe.t, push.titulo_de, 'Título en alemán'); poner(celDe.x, push.texto_de, 'Acá se ve el mensaje en alemán.');
+    poner(celEs.t, push.titulo, 'Título del aviso'); poner(celEs.x, push.texto, 'Aquí se ve el mensaje.');
+    poner(celEn.t, push.titulo_en, 'Título en inglés'); poner(celEn.x, push.texto_en, 'Aquí se ve el mensaje en inglés.');
+    poner(celDe.t, push.titulo_de, 'Título en alemán'); poner(celDe.x, push.texto_de, 'Aquí se ve el mensaje en alemán.');
   };
 
   // Cada campo en español lleva abajo su inglés y su alemán: se traducen solos y se pueden corregir a mano.
@@ -2094,14 +2117,14 @@ function pintarPush(v) {
   const estado = el('p', { class: 'ayuda', style: 'margin:10px 0 0', 'aria-live': 'polite' });
   if (pushResultado) { estado.textContent = pushResultado.texto; estado.className = 'ayuda ' + (pushResultado.ok ? 'ok' : 'error'); pushResultado = null; }
   let envio;
-  if (hayFirebase) {
+  if (puedeEnviar) {
     const boton = el('button', { class: 'btn', type: 'button', text: 'Enviar a todos' });
     boton.addEventListener('click', () => enviarPush(boton, estado));
     envio = el('div', {}, el('div', { class: 'acciones' }, boton), estado);
   } else {
     envio = el('div', { class: 'card alerta', style: 'margin-top:12px' },
-      el('b', { text: 'Para mandar push falta conectar Firebase (una sola vez).' }),
-      el('p', { class: 'ayuda', style: 'margin:6px 0 0' }, 'Se hace en la pestaña ', el('a', { href: '#', text: 'Seguridad', on: { click: (e) => { e.preventDefault(); irA('seguridad'); } } }), '. Después aparece acá el botón para enviar.'), estado);
+      el('b', { text: 'Para mandar avisos tiene que estar conectada la base en línea.' }),
+      el('p', { class: 'ayuda', style: 'margin:6px 0 0', text: !hayDb() ? 'La base en línea todavía no está activada en el panel.' : (supaProblema || 'Sal del panel y vuelve a entrar con tu contraseña.') }), estado);
   }
 
   cajaAvisos = el('div');
@@ -2218,60 +2241,82 @@ async function enviarPush(boton, estado) {
   if ([p.texto, p.texto_en, p.texto_de].some((t) => t.length > MAX_TEXTO_PUSH)) return error(`El mensaje puede tener hasta ${MAX_TEXTO_PUSH} letras (fíjate también el de inglés y el de alemán).`);
   if (!ACCIONES_PUSH.some(([a]) => a === p.accion)) return error('Elige qué abre la notificación.');
   if (p.accion === 'link' && !esHttps(p.link)) return error('El link tiene que empezar con https://');
-  if (!secretos || !secretos.firebase) return error('Falta conectar Firebase en la pestaña Seguridad.');
+  if (!supa) return error('Para mandar avisos tiene que estar conectada la base en línea. ' + (supaProblema || 'Sal del panel y vuelve a entrar con tu contraseña.'));
   const extra = sucio ? '\n\nOjo: también se van a guardar los cambios pendientes de las otras pestañas.' : '';
   if (!confirm(`¿Enviar este aviso a todos los celulares que tienen la app?\n\n${p.titulo}\n${p.texto}\n\nNo se puede deshacer.${extra}`)) return;
   boton.disabled = true;
-  estado.className = 'ayuda'; estado.textContent = 'Conectando con Firebase...';
-  const azar = crypto.getRandomValues(new Uint8Array(6));
-  const id = Date.now().toString(36) + '-' + Array.from(azar, (b) => b.toString(16).padStart(2, '0')).join('');
-  const data = { accion: p.accion, link: p.link, id };
-  const enviados = [], fallas = [];
-  try {
-    const acceso = await pedirAcceso(secretos.firebase);
-    estado.textContent = 'Enviando...';
-    for (const [topic, idioma, titulo, texto] of [['todos_es', 'español', p.titulo, p.texto], ['todos_en', 'inglés', p.titulo_en, p.texto_en], ['todos_de', 'alemán', p.titulo_de, p.texto_de]]) {
-      try { await mandarPush(acceso, secretos.firebase.project_id, topic, titulo, texto, data); enviados.push(idioma); }
-      catch (e) { fallas.push(idioma + ': ' + e.message); }
-    }
-  } catch (e) { fallas.push(e.message); }
-  if (!enviados.length) { boton.disabled = false; return error('No se envió. ' + fallas.join(' · ')); }
-  const aviso = { id, fecha: new Date().toISOString(), ...p };
-  // Con la base en línea, el aviso aparece al instante en Avisos de la app (mismo id que el push).
-  let enLinea = false, motivoDb = '';
-  if (supa) {
-    estado.textContent = 'Poniéndolo en Avisos de la app...';
-    try { await insertarAvisos([aviso]); enLinea = true; } catch (e) { motivoDb = e.message; }
-  }
+  estado.className = 'ayuda'; estado.textContent = 'Enviando...';
+  let res;
+  try { res = await mandarAviso(p); }
+  catch (e) { boton.disabled = false; return error(e.message); }
+  const { enviados, fallas } = res;
+  // La función ya lo puso en Avisos de la app (la tabla avisos) con este mismo id: el panel no lo vuelve a insertar.
+  // En push_historial (la copia de GitHub) va con el mismo id.
+  const aviso = { id: res.id, fecha: new Date().toISOString(), ...p };
+  const enLinea = res.enAvisos, motivoDb = res.motivoAvisos;
   if (!datos) return;
   datos.push_historial.unshift(aviso);
   datos.push_historial = datos.push_historial.slice(0, 30);
   cambio();
   estado.textContent = 'Guardando en Avisos...';
   const guardado = await guardar();
-  // "español", "español y alemán", "español, inglés y alemán".
-  const idiomas = enviados.length > 1 ? enviados.slice(0, -1).join(', ') + ' y ' + enviados[enviados.length - 1] : enviados.join('');
+  const idiomas = listaIdiomas(enviados);
   let texto = fallas.length ? `Se envió solo a los celulares en ${idiomas}. Falló: ${fallas.join(' · ')}. Si lo mandas de nuevo, a los celulares en ${idiomas} les llega dos veces.` : 'Enviado a todos los celulares (en español, inglés y alemán).';
   if (enLinea) texto += ' Ya aparece en Avisos de la app.' + (guardado ? '' : ' (No se pudo guardar la copia en GitHub: toca "Guardar cambios".)');
-  else if (hayDb()) texto += ' Pero no quedó en Avisos de la app: ' + (motivoDb || 'falta conectar la base en línea (mira el aviso de arriba).') + (guardado ? ' Quedó guardado en la copia de GitHub.' : '');
-  else texto += guardado ? ' En unos minutos aparece también en Avisos de la app.' : ' Pero no se pudo guardar en Avisos: toca "Guardar cambios".';
+  else texto += ' Pero no quedó en Avisos de la app: ' + (motivoDb || 'la base en línea no lo guardó.') + (guardado ? ' Quedó guardado en la copia de GitHub.' : '');
   if (!fallas.length) { push = pushVacio(); pushManual = pushManualVacio(); pushOrigen = {}; }
-  pushResultado = { ok: !fallas.length && guardado && (enLinea || !hayDb()), texto };
+  pushResultado = { ok: !fallas.length && guardado && enLinea, texto };
   avisosDb.cuando = 0;
   if (tab === 'push') pintar();
 }
 
-// Aviso de "estamos en vivo": los textos son fijos (no los escribe nadie) y a cada celular le llega el de su idioma.
-const PUSH_EN_VIVO = [
-  ['todos_es', 'español', '🔴 Estamos en vivo', 'La Carpa del Encuentro está transmitiendo en vivo. Toca para verla.'],
-  ['todos_en', 'inglés', "🔴 We're live", 'Carpa del Encuentro is streaming live. Tap to watch.'],
-  ['todos_de', 'alemán', '🔴 Wir sind live', 'Carpa del Encuentro überträgt gerade live. Tippe zum Ansehen.'],
-];
+const IDIOMAS_AVISO = { es: 'español', en: 'inglés', de: 'alemán' };
+// "español", "español y alemán", "español, inglés y alemán".
+const listaIdiomas = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : xs.join(''));
+// El mismo formato de id que usa la función: la hora en base 36 y 12 letras hexadecimales al azar.
+const idAviso = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Después de guardar un link nuevo de la transmisión, pregunta si avisar a todos. Al tocar el aviso, la app abre el link.
-// Es del momento: no se guarda en Avisos ni en push_historial.
-async function avisarEnVivo(link) {
-  if (!confirm('La transmisión quedó prendida. ¿Mandar un aviso a todos los celulares de que la Carpa está en vivo? Les llega en su idioma.')) return;
+// Llama a la función enviar-aviso de Supabase con la sesión del usuario del panel (la misma que usa la app en
+// modo administrador). Si salió al menos un idioma devuelve { id, enviados: ['español', ...], fallas, enAvisos,
+// motivoAvisos }. Si no salió ninguno, tira un error que se puede mostrar tal cual.
+async function mandarAviso(cuerpo) {
+  const token = await tokenDb();
+  if (!token) throw new Error('Se cortó la sesión con la base en línea. Sal del panel y vuelve a entrar.');
+  let r;
+  try {
+    r = await fetch(`${SUPA}/functions/v1/enviar-aviso`, {
+      method: 'POST', cache: 'no-store', signal: conTiempo(90000),
+      headers: { ...cabDb(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+  } catch (e) {
+    if (e && e.name === 'TimeoutError') throw new Error('La función que manda los avisos no contestó a tiempo: puede que haya salido igual. Antes de mandarlo de nuevo, fíjate si llegó.');
+    throw new Error('No se pudo conectar con la función que manda los avisos (enviar-aviso). Revisa internet y prueba de nuevo. Si sigue igual, falta publicar en Supabase la versión nueva de enviar-aviso.');
+  }
+  const j = await r.json().catch(() => ({}));
+  const fallas = Array.isArray(j.fallas) ? j.fallas.map(String) : [];
+  if (r.ok && j.ok === true) {
+    return {
+      id: typeof j.id === 'string' && j.id ? j.id : idAviso(),
+      enviados: (Array.isArray(j.enviados) ? j.enviados : []).map((x) => IDIOMAS_AVISO[x] || String(x)),
+      fallas, enAvisos: j.enAvisos === true, motivoAvisos: typeof j.motivoAvisos === 'string' ? j.motivoAvisos : '',
+    };
+  }
+  const detalle = typeof j.detalle === 'string' ? j.detalle.slice(0, 300) : '';
+  if (r.status === 502 || j.error === 'no_enviado') throw new Error('No se envió. ' + (fallas.join(' · ') || 'Firebase no lo aceptó.'));
+  if (r.status === 401) throw new Error('La base en línea no reconoció la sesión del panel. Sal del panel y vuelve a entrar.');
+  if (r.status === 400 && detalle) throw new Error(detalle);
+  if (r.status === 404) throw new Error('No encontré la función enviar-aviso en Supabase: falta publicarla.');
+  if (r.status === 500) throw new Error('La función enviar-aviso no está bien configurada en Supabase' + (detalle ? ' (' + detalle + ')' : '') + '.');
+  throw new Error('La función enviar-aviso respondió con un error (' + r.status + ').');
+}
+
+// Después de guardar un link nuevo de la transmisión, avisa a todos solo (cada celular en su idioma). Lo manda la
+// función enviar-aviso con { envivo: true }: el link lo lee de la base en línea (el que se acaba de guardar ahí) y
+// los textos son fijos. Al tocar el aviso, la app abre el link. Es del momento: no se guarda en Avisos ni en
+// push_historial. Si el link todavía no llegó a la base, el aviso queda pendiente (vivoSinAviso) y sale cuando llegue.
+let vivoSinAviso = null;
+async function avisarEnVivo(enLinea) {
   const est = $('#estado');
   let antes = est.textContent.trim(), clase = est.className, puesto = null;
   // El resultado va después del mensaje del guardado (o de lo que haya aparecido ahí mientras se mandaba).
@@ -2280,76 +2325,21 @@ async function avisarEnVivo(link) {
     est.textContent = puesto = (antes ? antes + ' ' : '') + t;
     est.className = mal ? 'estado error' : clase;
   };
-  const fb = secretos && secretos.firebase;
-  if (!fb) return decir('No se mandó el aviso de en vivo: falta conectar Firebase en la pestaña Seguridad.', true);
-  decir('Mandando el aviso de en vivo...');
-  // Mismo formato de id que los avisos de la pestaña Notificaciones push.
-  const azar = crypto.getRandomValues(new Uint8Array(6));
-  const id = Date.now().toString(36) + '-' + Array.from(azar, (b) => b.toString(16).padStart(2, '0')).join('');
-  const data = { accion: 'link', link, id };
-  const enviados = [], fallas = [];
-  try {
-    const acceso = await pedirAcceso(fb);
-    for (const [topic, idioma, titulo, texto] of PUSH_EN_VIVO) {
-      try { await mandarPush(acceso, fb.project_id, topic, titulo, texto, data); enviados.push(idioma); }
-      catch (e) { fallas.push(idioma + ': ' + e.message); }
-    }
-  } catch (e) { fallas.push(e.message); }
-  if (!enviados.length) return decir('No se mandó el aviso de en vivo. ' + fallas.join(' · '), true);
-  const idiomas = enviados.length > 1 ? enviados.slice(0, -1).join(', ') + ' y ' + enviados[enviados.length - 1] : enviados.join('');
-  if (fallas.length) decir(`El aviso de en vivo salió solo a los celulares en ${idiomas}. Falló: ${fallas.join(' · ')}. Si lo mandas de nuevo desde Notificaciones push, a los celulares en ${idiomas} les llega dos veces.`, true);
-  else decir('Aviso de en vivo mandado a todos los celulares (en español, inglés y alemán).');
-}
-
-async function mandarPush(acceso, proyecto, topic, titulo, texto, data) {
-  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(proyecto)}/messages:send`, {
-    method: 'POST',
-    cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + acceso, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: { topic, notification: { title: titulo, body: texto }, data, android: { priority: 'HIGH', notification: { channel_id: 'avisos' } }, apns: { payload: { aps: { sound: 'default' } } } } }),
-  });
-  if (r.ok) return;
-  const j = await r.json().catch(() => ({}));
-  const motivo = (j.error && j.error.message) || 'error ' + r.status;
-  if (r.status === 403) throw new Error('Google no dejó enviar (' + motivo + '). Revisa que la API "Firebase Cloud Messaging API" esté activada en el proyecto.');
-  throw new Error(motivo);
-}
-
-// Firma un JWT con la cuenta de servicio y lo canjea por un permiso de 1 hora para mandar push.
-async function pedirAcceso(cuenta) {
-  if (accesoFcm && accesoFcm.email === cuenta.client_email && accesoFcm.vence > Date.now() + 120000) return accesoFcm.valor;
-  const ahora = Math.floor(Date.now() / 1000);
-  const parte = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
-  const sinFirmar = parte({ alg: 'RS256', typ: 'JWT' }) + '.' + parte({ iss: cuenta.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: ahora, exp: ahora + 3600 });
-  let privada;
-  try { privada = await crypto.subtle.importKey('pkcs8', pemABytes(cuenta.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); }
-  catch (e) { throw new Error('No se pudo leer la clave privada de Firebase. Genera una nueva en Firebase y conéctala otra vez.'); }
-  const firma = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privada, new TextEncoder().encode(sinFirmar)));
-  const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: sinFirmar + '.' + b64url(firma) }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) {
-    const motivo = j.error_description || j.error || r.status;
-    throw new Error('Google no aceptó la cuenta de Firebase (' + motivo + ').' + (j.error === 'invalid_grant' ? ' Revisa que la fecha y hora de la compu estén bien, o que la clave no se haya borrado en Firebase.' : ''));
+  if (!supa) { vivoSinAviso = null; return decir('No se mandó el aviso de en vivo: falta conectar la base en línea (mira el aviso de arriba).', true); }
+  if (!enLinea || enLinea.estado !== 'ok') {
+    vivoSinAviso = datos ? datos.config.envivo_url : null;
+    return decir('El aviso de en vivo todavía no salió: sale solo cuando el link llegue a la base en línea.', true);
   }
-  accesoFcm = { valor: j.access_token, vence: Date.now() + (j.expires_in || 3600) * 1000, email: cuenta.client_email };
-  return j.access_token;
-}
-
-async function leerCuentaServicio(archivo) {
-  if (!archivo) throw new Error('Elige el archivo .json que bajaste de Firebase.');
-  if (archivo.size > 20000) throw new Error('Ese archivo es muy grande para ser la clave de Firebase.');
-  let j;
-  try { j = JSON.parse(await archivo.text()); } catch (e) { throw new Error('Ese archivo no es un .json válido.'); }
-  if (!j || j.type !== 'service_account') throw new Error('Ese archivo no es una cuenta de servicio de Firebase.');
-  if (typeof j.project_id !== 'string' || !/^[a-z0-9-]{4,40}$/.test(j.project_id)) throw new Error('Al archivo le falta project_id.');
-  if (typeof j.client_email !== 'string' || !/^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/.test(j.client_email)) throw new Error('Al archivo le falta client_email.');
-  if (typeof j.private_key !== 'string' || !j.private_key.includes('BEGIN PRIVATE KEY')) throw new Error('Al archivo le falta private_key.');
-  return j;
+  vivoSinAviso = null;
+  decir('Mandando el aviso de en vivo...');
+  let res;
+  try { res = await mandarAviso({ envivo: true }); }
+  catch (e) { return decir('No se mandó el aviso de en vivo. ' + e.message, true); }
+  const { enviados, fallas } = res;
+  if (!enviados.length) return decir('No hizo falta mandar el aviso de en vivo: ya se había avisado de esta transmisión.');
+  const idiomas = listaIdiomas(enviados);
+  if (fallas.length) decir(`El aviso de en vivo salió solo a los celulares en ${idiomas}. Falló: ${fallas.join(' · ')}. Si mandas otro aviso desde Notificaciones push, a los celulares en ${idiomas} les llega dos veces.`, true);
+  else decir('Aviso de en vivo mandado a todos los celulares (en español, inglés y alemán).');
 }
 
 // ---------- Seguridad ----------
@@ -2357,9 +2347,9 @@ let mensajeSeguridad = null;
 
 function pasosToken() {
   return el('ol', { class: 'ayuda' },
-    el('li', {}, 'Entra a ', el('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener noreferrer', text: 'crear una clave nueva en GitHub' }), ' (con tu cuenta). En Expiration elige la fecha más lejana que te deje.'),
+    el('li', {}, 'Entra a ', el('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener noreferrer', text: 'crear una clave nueva en GitHub' }), ' (con tu cuenta). En ', el('b', { text: 'Resource owner' }), ' elige ', el('b', { text: DUENO }), ' y en ', el('b', { text: 'Expiration' }), ' elige 90 días. Anótate renovarla antes de que venza.'),
     el('li', {}, 'En ', el('b', { text: 'Repository access' }), ' elige ', el('b', { text: 'Only select repositories' }), ' y marca ', el('b', { text: REPO }), '.'),
-    el('li', {}, 'En ', el('b', { text: 'Permissions → Contents' }), ' elige ', el('b', { text: 'Read and write' }), '. Toca Generate token, cópiala y pégala acá.'));
+    el('li', {}, 'En ', el('b', { text: 'Permissions → Contents' }), ' elige ', el('b', { text: 'Read and write' }), ' y no le des ningún otro permiso (sobre todo, no Workflows). Toca Generate token, cópiala y pégala aquí.'));
 }
 
 function validarToken(t) {
@@ -2371,20 +2361,66 @@ async function probarToken(token) {
   const r = await api(`contents/${ARCHIVO}`, {}, token);
   if (r.status === 401) throw new Error('GitHub no reconoce esa clave. Cópiala de nuevo.');
   if (!r.ok) throw new Error(`La clave no puede leer ${ARCHIVO} (${r.status}). Revisa que hayas marcado el repositorio ${REPO}.`);
+  // Que también pueda guardar, sin hacer ningún cambio en el sitio: arma un pedazo de archivo suelto, que no queda
+  // en ningún commit (la configuración ya no se guarda en GitHub, así que esto es lo único que prueba el permiso).
+  const w = await api('git/blobs', { method: 'POST', body: JSON.stringify({ content: 'Panel: prueba de permiso', encoding: 'utf-8' }) }, token);
+  if (w.status === 401 || w.status === 403 || w.status === 404) throw new Error('La clave puede leer pero no guardar. Revisa que en Contents tenga Read and write.');
+  if (!w.ok) throw new Error(`No pude probar si la clave puede guardar (${w.status}). Prueba de nuevo.`);
 }
 
-// Vuelve a leer clave.json, confirma la contraseña actual y guarda las claves nuevas cifradas (formato v2).
+// Las contraseñas nuevas: 16 caracteres o más y sin espacios (el modo administrador de la app no los acepta).
+function problemaPassNueva(p) {
+  if (p.length < 16) return 'La contraseña nueva tiene que tener al menos 16 caracteres. Por ejemplo, 5 palabras al azar unidas con guiones.';
+  if (/\s/.test(p)) return 'La contraseña nueva no puede tener espacios (la app no los acepta). Une las palabras con guiones.';
+  return '';
+}
+
+// Vuelve a leer la configuración guardada, confirma la contraseña actual y guarda la clave nueva cifrada (formato v2,
+// siempre sin Firebase), en la base en línea o, si todavía está ahí, en clave.json. Con [passNueva] también cambia la
+// contraseña del usuario del panel en Supabase: devuelve lo que pasó allá ({ ok, texto }), o null si no hay base.
 async function guardarSecretos(nuevos, passActual, passNueva) {
   if (espera()) throw new Error('Por seguridad, espera ' + mmss(espera()) + ' para volver a probar.');
   if (!passActual) throw new Error('Escribe la contraseña actual.');
+  const pass = passNueva || passActual;
+  const github = nuevos.github;
+  if (fuenteClaves === 'tabla') {
+    if (!supa) throw new Error('Para cambiarla tiene que estar conectada la base en línea. Sal del panel y vuelve a entrar.');
+    const t = await leerSobreTabla();
+    if (t.estado !== 'ok') throw new Error('No encontré la configuración guardada en la base en línea. Sal del panel y vuelve a entrar.');
+    try { await abrirSecretos(t.sobre, passActual); } catch (e) { anotarFallo(); throw new Error('La contraseña actual no es correcta.'); }
+    limpiarFallos();
+    const llaveNueva = await nuevaLlave(pass);
+    const sobre = await cifrarConLlave(JSON.stringify({ github, firebase: null }), llaveNueva);
+    // Primero la contraseña de la base: si Supabase no la acepta, no cambia nada. Si después falla guardar la
+    // configuración, la de la base vuelve a la anterior (las dos tienen que ser siempre la misma).
+    if (passNueva) {
+      try { await ponerPassDb(passNueva); } catch (e) { throw new Error('No se cambió nada: Supabase no aceptó la contraseña nueva (' + e.message + ').'); }
+    }
+    try { await escribirSobreTabla(sobre, t.sobre.iv); }
+    catch (e) {
+      if (passNueva) {
+        try { await ponerPassDb(passActual); }
+        catch (e2) { throw new Error(`${e.message} Ojo: en Supabase el usuario ${SUPA_EMAIL} quedó con la contraseña nueva y la configuración con la anterior. Vuelve a intentarlo ya, con la anterior como actual.`); }
+      }
+      throw e;
+    }
+    secretos = { github }; formatoViejo = false; llaveSobre = llaveNueva;
+    passCorta = pass.length < 16;
+    guardarRecordado();
+    return passNueva ? { ok: true, texto: 'También se cambió en la base en línea.' } : null;
+  }
+  // Todavía en GitHub (clave.json), como antes.
   const actual = await leerClaveCifrada();
   if (!actual) throw new Error('No encontré la configuración guardada.');
   try { await abrirSecretos(actual, passActual); } catch (e) { anotarFallo(); throw new Error('La contraseña actual no es correcta.'); }
   limpiarFallos();
-  await escribirClave(nuevos, passNueva || passActual, actual.sha);
-  secretos = nuevos; formatoViejo = false; accesoFcm = null;
+  const llaveNueva = await nuevaLlave(pass);
+  const sobre = await cifrarConLlave(JSON.stringify({ github, firebase: null }), llaveNueva);
+  await escribirClave(sobre, actual.sha, github);
+  secretos = { github }; formatoViejo = false; llaveSobre = llaveNueva;
+  passCorta = pass.length < 16;
   guardarRecordado();
-  passCorta = (passNueva || passActual).length < 10;
+  return passNueva ? cambiarPassDb(passNueva) : null;
 }
 
 function pintarSeguridad(v) {
@@ -2400,9 +2436,13 @@ function pintarSeguridad(v) {
     });
     return b;
   };
+  const enTabla = fuenteClaves === 'tabla';
   const partes = [
     el('h2', { text: 'Seguridad' }),
-    el('p', { class: 'ayuda', text: 'Las claves de GitHub y de Firebase se guardan cifradas con la contraseña de administrador: sin la contraseña no sirven. Usa una contraseña larga que no uses en otro lado. El panel se cierra solo después de 20 minutos sin actividad.' }),
+    el('p', { class: 'ayuda', text: (enTabla
+      ? 'La clave de GitHub se guarda cifrada con la contraseña de administrador en la base en línea, donde solo la puede leer el usuario del panel.'
+      : 'La clave de GitHub se guarda cifrada con la contraseña de administrador en clave.json, que está a la vista en GitHub: sin la contraseña no sirve.')
+      + ' Las notificaciones push las manda la base en línea: el panel ya no guarda la clave de Firebase. Usa una contraseña larga que no uses en otro lado. El panel se cierra solo después de 20 minutos sin actividad, salvo que marques «Mantener la sesión abierta».' }),
   ];
   if (mensajeSeguridad) {
     const m = typeof mensajeSeguridad === 'string' ? { ok: true, texto: mensajeSeguridad } : mensajeSeguridad;
@@ -2410,15 +2450,24 @@ function pintarSeguridad(v) {
     mensajeSeguridad = null;
   }
 
+  // Mientras la configuración siga en clave.json (público), se explica qué falta para que pase a la base en línea.
+  if (!enTabla && hayDb()) partes.push(el('div', { class: 'card alerta' },
+    el('h3', { text: 'La configuración todavía está en GitHub' }),
+    el('p', { class: 'ayuda', style: 'margin:0', text: estadoTabla === 'vacia' || estadoTabla === 'mala'
+      ? 'No se pudo pasar a la base en línea' + (motivoTabla ? ' (' + motivoTabla + ')' : '') + '. Sigue en clave.json, como antes: se vuelve a probar la próxima vez que entres.'
+      : estadoTabla === 'no-existe'
+        ? 'Cuando se corra en Supabase el SQL nuevo (el que crea la tabla panel_claves), la próxima vez que entres el panel la pasa sola a la base en línea y borra clave.json de GitHub. No hace falta hacer nada más.'
+        : 'No se pudo revisar la base en línea' + (motivoTabla ? ' (' + motivoTabla + ')' : ' (mira el aviso de arriba)') + '. Cuando vuelva a conectarse, el panel la pasa sola y borra clave.json de GitHub.' })));
+
   if (passCorta) partes.push(el('div', { class: 'card alerta' },
     el('h3', { text: 'Tu contraseña es corta' }),
-    el('p', { class: 'ayuda', style: 'margin:0', text: 'La configuración cifrada está a la vista en GitHub: con una contraseña corta se puede adivinar probando. Cámbiala acá abajo por una de 10 caracteres o más, y después reemplaza también la clave de GitHub.' })));
+    el('p', { class: 'ayuda', style: 'margin:0', text: 'Con una contraseña corta se puede adivinar probando' + (enTabla ? '' : ', y la configuración cifrada está a la vista en GitHub') + '. Cámbiala aquí abajo por una de 16 caracteres o más, y después reemplaza también la clave de GitHub.' })));
 
   if (formatoViejo) {
     const pV = clave('current-password'), estV = el('p', { class: 'ayuda', style: 'margin:10px 0 0' });
     partes.push(el('div', { class: 'card alerta' },
       el('h3', { text: 'Actualiza el cifrado' }),
-      el('p', { class: 'ayuda', text: 'Tu configuración está guardada con el cifrado anterior, que es más débil. Escribe tu contraseña y toca el botón para pasarla al cifrado nuevo. La contraseña sigue siendo la misma. Ojo: GitHub guarda la versión vieja, así que para quedar protegido de verdad, después reemplaza también la clave de GitHub acá abajo y borra la vieja en GitHub.' }),
+      el('p', { class: 'ayuda', text: 'Tu configuración está guardada con el cifrado anterior, que es más débil. Escribe tu contraseña y toca el botón para pasarla al cifrado nuevo. La contraseña sigue siendo la misma. Ojo: GitHub guarda la versión vieja, así que para quedar protegido de verdad, después reemplaza también la clave de GitHub aquí abajo y borra la vieja en GitHub.' }),
       caja('Contraseña actual', pV),
       el('div', { class: 'acciones' }, accion('Actualizar cifrado', 'btn', estV, async () => { await guardarSecretos({ ...secretos }, pV.value); return 'Listo: la configuración ya usa el cifrado nuevo.'; })),
       estV));
@@ -2427,15 +2476,16 @@ function pintarSeguridad(v) {
   const pA = clave('current-password'), pN = clave('new-password'), pR = clave('new-password'), estP = el('p', { class: 'ayuda', style: 'margin:10px 0 0' });
   partes.push(el('div', { class: 'card' },
     el('h3', { text: 'Cambiar la contraseña de administrador' }),
-    el('p', { class: 'ayuda', text: 'GitHub guarda las versiones anteriores de la configuración, cifradas con la contraseña vieja. Por eso, después de cambiarla, reemplaza también la clave de GitHub (y borra la vieja en GitHub).' + (secretos && secretos.firebase ? ' Con Firebase haz lo mismo: conecta una clave nueva y borra la vieja en Firebase.' : '') + (supa ? ` En la base en línea, la contraseña del usuario ${SUPA_EMAIL} se cambia sola.` : '') }),
+    el('p', { class: 'ayuda', text: 'Usa 16 caracteres o más, sin espacios: por ejemplo, 5 palabras al azar unidas con guiones. El historial de GitHub guarda las versiones anteriores de la configuración, cifradas con la contraseña vieja: por eso, después de cambiarla, reemplaza también la clave de GitHub (y borra la vieja en GitHub).' + (supa ? ` En la base en línea, la contraseña del usuario ${SUPA_EMAIL} se cambia sola.` : '') }),
     caja('Contraseña actual', pA),
-    el('div', { class: 'fila' }, caja('Contraseña nueva (10 letras o más)', pN), caja('Repite la nueva', pR)),
+    el('div', { class: 'fila' }, caja('Contraseña nueva (16 caracteres o más)', pN), caja('Repite la nueva', pR)),
     el('div', { class: 'acciones' }, accion('Guardar contraseña', 'btn', estP, async () => {
-      if (pN.value.length < 10) throw new Error('La contraseña nueva tiene que tener al menos 10 caracteres.');
+      const mal = problemaPassNueva(pN.value);
+      if (mal) throw new Error(mal);
       if (pN.value !== pR.value) throw new Error('Las contraseñas nuevas no coinciden.');
-      await guardarSecretos({ ...secretos }, pA.value, pN.value);
-      const enDb = await cambiarPassDb(pN.value);
-      return enDb ? { ok: enDb.ok, texto: 'Listo. Desde ahora se entra con la contraseña nueva. ' + enDb.texto } : 'Listo. Desde ahora se entra con la contraseña nueva.';
+      const enDb = await guardarSecretos({ ...secretos }, pA.value, pN.value);
+      const app = enDb && enDb.ok ? ' En el modo administrador de la app también se entra con la contraseña nueva.' : '';
+      return enDb ? { ok: enDb.ok, texto: 'Listo. Desde ahora se entra con la contraseña nueva. ' + enDb.texto + app } : 'Listo. Desde ahora se entra con la contraseña nueva.';
     })),
     estP));
 
@@ -2455,41 +2505,10 @@ function pintarSeguridad(v) {
     })),
     estT));
 
-  const f = secretos && secretos.firebase;
-  const archivo = el('input', { type: 'file', accept: '.json,application/json' }), fA = clave('current-password'), estF = el('p', { class: 'ayuda', style: 'margin:10px 0 0' });
-  const conectar = accion(f ? 'Reemplazar Firebase' : 'Conectar Firebase', 'btn', estF, async () => {
-    const cuenta = await leerCuentaServicio(archivo.files[0]);
-    if (!fA.value) throw new Error('Escribe la contraseña actual.');
-    // La clave de Firebase deja mandar push a todos: no se guarda protegida con una contraseña corta.
-    if (fA.value.length < 10) throw new Error('Para conectar Firebase, primero cambia la contraseña por una de 10 caracteres o más (más arriba, en "Cambiar la contraseña de administrador").');
-    estF.textContent = 'Probando la cuenta con Google...';
-    await pedirAcceso(cuenta);
-    estF.textContent = 'Guardando cifrado...';
-    await guardarSecretos({ ...secretos, firebase: cuenta }, fA.value);
-    return `Firebase conectado (proyecto ${cuenta.project_id}). Ya puedes mandar notificaciones push. Borra de la compu el archivo .json que bajaste.`;
-  });
-  const botones = [conectar];
-  if (f) botones.push(accion('Desconectar Firebase', 'btn peligro', estF, async () => {
-    if (!confirm('¿Desconectar Firebase? No vas a poder mandar notificaciones push hasta conectarlo de nuevo.')) throw new Error('No se cambió nada.');
-    await guardarSecretos({ ...secretos, firebase: null }, fA.value);
-    return 'Firebase desconectado.';
-  }));
-  partes.push(el('div', { class: 'card' },
-    el('h3', { text: 'Notificaciones push (Firebase)' }),
-    f ? el('p', { class: 'ayuda ok', text: `Conectado al proyecto ${f.project_id}.` }) : el('p', { class: 'ayuda', text: 'Todavía no está conectado. Se hace una sola vez:' }),
-    passCorta ? el('p', { class: 'ayuda error', text: 'Antes de conectar Firebase cambia la contraseña por una de 10 caracteres o más.' }) : null,
-    el('ol', { class: 'ayuda' },
-      el('li', {}, 'Entra a la ', el('a', { href: 'https://console.firebase.google.com/', target: '_blank', rel: 'noopener noreferrer', text: 'Firebase Console' }), ' y abre el proyecto de la app.'),
-      el('li', {}, 'Toca el engranaje → ', el('b', { text: 'Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada' }), '. Se baja un archivo .json.'),
-      el('li', {}, 'Elige ese archivo acá abajo, escribe la contraseña y toca ', el('b', { text: f ? 'Reemplazar Firebase' : 'Conectar Firebase' }), '. Después borra el archivo de la compu.')),
-    el('div', { class: 'fila' }, caja('Archivo .json de Firebase', archivo), caja('Contraseña actual', fA)),
-    el('div', { class: 'acciones' }, ...botones),
-    estF));
-
   partes.push(el('div', { class: 'card' },
     el('h3', { text: 'Base en línea (Supabase)' }),
     !hayDb() ? el('p', { class: 'ayuda', style: 'margin:0' }, 'Todavía no está activada. Con ella, lo que guardas se ve al instante en la app, los avisos se pueden quitar al instante y funcionan los pedidos y las listas de oración. Los pasos están en la pestaña ', el('a', { href: '#', text: 'Pedidos de oración', on: { click: (e) => { e.preventDefault(); irA('muro'); } } }), '.')
-      : supa ? el('p', { class: 'ayuda ok', style: 'margin:0', text: `Conectada con el usuario ${SUPA_EMAIL}. Las claves de la base viven solo mientras el panel está abierto.` })
+      : supa ? el('p', { class: 'ayuda ok', style: 'margin:0', text: `Conectada con el usuario ${SUPA_EMAIL}. La sesión de la base vive solo mientras el panel está abierto (o 7 días, si marcaste «Mantener la sesión abierta»).` })
       : el('p', { class: 'ayuda error', style: 'margin:0', text: supaProblema || 'No está conectada. Sal del panel y vuelve a entrar.' })));
   v.replaceChildren(...partes);
 }
@@ -2525,6 +2544,8 @@ const SUPA = SUPABASE_URL.trim().replace(/\/+$/, '');
 const ANON = SUPABASE_ANON.trim();
 const hayDb = () => !!(SUPA && ANON);
 let supa = null, supaProblema = '', sesionDb = 0, renovando = null, dbConContenido = true, dbPendiente = false, migracion = null;
+// supaRechazo: Supabase dijo que la contraseña no es la del usuario del panel (no que no se pudo conectar).
+let supaRechazo = false;
 
 // La anon key vieja es un JWT y va también como Authorization; la nueva (sb_publishable_...) va solo como apikey.
 const cabDb = (token) => ({ apikey: ANON, ...(token ? { Authorization: 'Bearer ' + token } : ANON.startsWith('eyJ') ? { Authorization: 'Bearer ' + ANON } : {}) });
@@ -2549,7 +2570,7 @@ const logoutDb = (token) => fetch(`${SUPA}/auth/v1/logout?scope=local`, { method
 // Con la sesión recordada no hay contraseña: se entra con el refresh_token que quedó guardado.
 async function entrarDb(pass, refresh = null) {
   const id = ++sesionDb;
-  supa = null; supaProblema = ''; dbConContenido = true; dbPendiente = false;
+  supa = null; supaProblema = ''; supaRechazo = false; dbConContenido = true; dbPendiente = false;
   if (!hayDb()) return;
   const mal = problemaConfig();
   if (mal) { supaProblema = mal; return; }
@@ -2569,7 +2590,7 @@ async function entrarDb(pass, refresh = null) {
     if (cod === 'email_not_confirmed' || /not confirmed/i.test(detalle)) supaProblema = `El usuario ${SUPA_EMAIL} existe en Supabase pero no está confirmado. En Authentication → Users bórralo y créalo de nuevo marcando Auto Confirm User.`;
     else if (r.status === 429) supaProblema = 'Supabase está frenando los intentos de entrada. Espera unos minutos, sal del panel y vuelve a entrar.';
     else if (r.status === 401 || /api key/i.test(detalle)) supaProblema = 'Supabase no reconoce la anon key del panel. Pásale de nuevo al desarrollador la Project URL y la anon public key.';
-    else if (r.status === 400 || cod === 'invalid_credentials' || cod === 'invalid_grant') supaProblema = `Falta crear el usuario del panel en Supabase, o tiene otra contraseña. En Authentication → Users → Add user crea ${SUPA_EMAIL} con la misma contraseña de administrador de este panel y marca Auto Confirm User. Después sal y vuelve a entrar.`;
+    else if ((supaRechazo = r.status === 400 || cod === 'invalid_credentials' || cod === 'invalid_grant')) supaProblema = `Falta crear el usuario del panel en Supabase, o tiene otra contraseña. En Authentication → Users → Add user crea ${SUPA_EMAIL} con la misma contraseña de administrador de este panel y marca Auto Confirm User. Después sal y vuelve a entrar.`;
     else supaProblema = `Supabase no dejó entrar (error ${r.status}). Sal del panel y vuelve a entrar en un rato.`;
   } catch (e) {
     if (id !== sesionDb) return;
@@ -2746,25 +2767,32 @@ async function migrarAvisos() {
   return '';
 }
 
-// Cambia la contraseña del usuario del panel en Supabase para que siga siendo la misma que la del panel.
+// Cambia la contraseña del usuario del panel en Supabase. Si no se pudo, tira un error con el motivo.
+async function ponerPassDb(nueva) {
+  const token = await tokenDb();
+  if (!token) throw new Error('se cortó la sesión');
+  let r;
+  try { r = await fetch(`${SUPA}/auth/v1/user`, { method: 'PUT', cache: 'no-store', signal: conTiempo(15000), headers: { ...cabDb(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ password: nueva }) }); }
+  catch (e) { throw new Error('no se pudo conectar'); }
+  const j = await r.json().catch(() => ({}));
+  if (r.ok || j.error_code === 'same_password') return;
+  throw new Error(String(j.msg || j.error_description || j.message || 'error ' + r.status).slice(0, 120));
+}
+
+// Mientras la configuración siga en clave.json: cambia la contraseña del usuario del panel en Supabase para que
+// siga siendo la misma que la del panel.
 async function cambiarPassDb(nueva) {
   if (!hayDb()) return null;
   if (!supa) return { ok: false, texto: `Acuérdate: en Supabase el usuario ${SUPA_EMAIL} tiene que tener esta contraseña nueva.` };
-  try {
-    const token = await tokenDb();
-    if (!token) throw new Error('se cortó la sesión');
-    const r = await fetch(`${SUPA}/auth/v1/user`, { method: 'PUT', cache: 'no-store', signal: conTiempo(15000), headers: { ...cabDb(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ password: nueva }) });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok || j.error_code === 'same_password') return { ok: true, texto: 'También se cambió en la base en línea.' };
-    throw new Error(String(j.msg || j.error_description || j.message || 'error ' + r.status).slice(0, 120));
-  } catch (e) {
+  try { await ponerPassDb(nueva); return { ok: true, texto: 'También se cambió en la base en línea.' }; }
+  catch (e) {
     return { ok: false, texto: `Pero no se pudo cambiar en Supabase (${e.message}). Para arreglarlo, en Supabase → Authentication → Users borra ${SUPA_EMAIL} y créalo de nuevo con la contraseña nueva, marcando Auto Confirm User.` };
   }
 }
 
 function salirDb() {
   const s = supa;
-  supa = null; supaProblema = ''; sesionDb++; renovando = null; migracion = null; sincronizando = null; dbPendiente = false;
+  supa = null; supaProblema = ''; supaRechazo = false; sesionDb++; renovando = null; migracion = null; sincronizando = null; dbPendiente = false;
   return s && hayDb() ? logoutDb(s.access) : Promise.resolve();
 }
 
@@ -2782,7 +2810,8 @@ function pintarAvisoDb() {
 }
 
 // ---------- Pedidos de oración (moderación) ----------
-// Son privados: el panel los ve todos (con quién lo mandó) y elige cuáles mostrar en su lista (visible = true).
+// Son privados: el panel ve los del equipo y los de las listas de la Carpa (con quién lo mandó), no los de las listas
+// que crea la gente (salvo uno reportado: supabase/listas_privadas.sql), y elige cuáles mostrar en su lista (visible = true).
 // Los aprobados los ven solo las personas que se unieron a esa lista con el código. Los "solo para el equipo"
 // (sin lista) no se muestran en ningún lado: los ve solo el panel (y quien lo mandó, en Mis pedidos).
 const LIMITE_PEDIDOS = 300;
@@ -2823,7 +2852,7 @@ const campanaDe = (id) => (muro.campanas || []).find((c) => c.id === id) || (cam
 
 function pintarMuro(v) {
   const titulo = el('h2', { text: 'Pedidos de oración' });
-  const explica = el('p', { class: 'ayuda', text: 'Los pedidos de oración son privados: la gente los manda desde la app y acá los ves todos, con el nombre y el celular de quien lo mandó (aunque haya elegido "anónimo"). Nadie más los ve. Los que se mandan a una lista se publican al instante en esa lista (los ven solo quienes pusieron su código): si alguno no corresponde, toca "Ocultar" o "Borrar". Los "solo para el equipo" no los ve nadie más, pero puedes pasar cualquiera a una lista con "Pasar a la lista".' });
+  const explica = el('p', { class: 'ayuda', text: 'Los pedidos de oración son privados: la gente los manda desde la app y aquí ves los que son para el equipo y los de las listas de la Carpa, con el nombre y el celular de quien lo mandó. Si eligió "anónimo", aquí tampoco se ve quién fue (así lo dice la política de privacidad). Nadie más los ve. Las listas que crea la gente desde la app son privadas: no se ven aquí, salvo un pedido que alguien reporte. Los que se mandan a una lista de la Carpa se publican al instante en ella (los ven solo quienes pusieron su código): si alguno no corresponde, toca "Ocultar" o "Borrar". Los "solo para el equipo" no los ve nadie más, pero puedes pasar cualquiera a una lista con "Pasar a la lista".' });
   cajaMuro = botonMuro = filtrosMuro = cuentaMuro = null;
   if (!hayDb()) {
     pararMuro();
@@ -2908,13 +2937,16 @@ async function cargarMuro() {
   const f = { camp: m.filtroCamp, estado: m.filtroEstado };
   pintarListaMuro();
   try {
-    const [rp, cs, sinMostrar, reportes] = await Promise.all([
+    const [rp, cs, sinMostrar, reportes, bloqueados] = await Promise.all([
       db(rutaPedidos(f)),
       leerTodas('campanas?select=id,nombre,codigo,activa,creada&order=creada.desc,id.asc'),
       leerTodas('pedidos?select=campana&revisado=eq.false&visible=eq.false&order=id.asc'),
       // Cuántas veces reportaron cada motivo (si todavía no se corrió la parte 10 de setup.sql, no hay).
-      leerTodas('reportes?select=pedido&order=pedido.asc').catch(() => []),
+      leerTodas('reportes?select=pedido,persona&order=pedido.asc,quien.asc').catch(() => leerTodas('reportes?select=pedido&order=pedido.asc').catch(() => [])),
+      leerTodas('bloqueados?select=usuario,nombre,texto,fecha&order=fecha.desc,usuario.asc').catch(() => []),
     ]);
+    m.bloqueados = bloqueados;
+    m.reportesPersona = new Set(reportes.filter((x) => x.persona === true).map((x) => String(x.pedido)));
     m.reportes = new Map();
     for (const x of reportes) if (x.pedido != null) m.reportes.set(String(x.pedido), (m.reportes.get(String(x.pedido)) || 0) + 1);
     if (!rp.ok) throw await errorDb(rp);
@@ -2929,8 +2961,8 @@ async function cargarMuro() {
     }
     m.campanas = cs.filter((c) => c.id != null).map(campanaNormal);
     m.pendientes = pendientes; m.equipo = equipo; m.hayCuentas = true;
-    // Quién mandó cada uno. Si esto falla, igual se muestran los pedidos.
-    try { m.personas = await personasDe(pedidos.map((p) => p.autor)); m.errorPersonas = ''; }
+    // Quién mandó cada uno (de los anónimos no se pide: no se muestra). Si esto falla, igual se muestran los pedidos.
+    try { m.personas = await personasDe(pedidos.filter((p) => !p.anonimo).map((p) => p.autor)); m.errorPersonas = ''; }
     catch (e) { m.errorPersonas = e.message; }
     // Si mientras tanto cambió el filtro, esta lista ya no sirve: se vuelve a pedir.
     if (f.camp === m.filtroCamp && f.estado === m.filtroEstado) m.pedidos = pedidos;
@@ -3004,6 +3036,8 @@ function pintarListaMuro() {
     hijos.push(el('p', { class: 'ayuda' }, `Además hay ${plural(muro.equipo, 'pedido', 'pedidos')} solo para el equipo (no van a ninguna lista): `,
       el('a', { href: '#', text: 'verlos', on: { click: (e) => { e.preventDefault(); muro.filtroCamp = 'equipo'; muro.pedidos = null; cargarMuro(); pintarListaMuro(); } } }), '.'));
   }
+  const bloq = cajaBloqueados();
+  if (bloq) hijos.push(bloq);
   if (muro.pedidos) hijos.push(...(n ? muro.pedidos.map(tarjetaPedido) : [el('p', { class: 'ayuda', text: textoVacioMuro() })]));
   cajaMuro.replaceChildren(...hijos);
 }
@@ -3019,11 +3053,14 @@ function tarjetaPedido(p) {
   const publico = p.anonimo || !String(p.nombre || '').trim() ? 'Anónimo' : String(p.nombre).trim();
   const oraron = Math.max(0, Number(p.oraron) || 0);
   const testimonio = String(p.testimonio || '').trim();
-  const persona = muro.personas.get(String(p.autor));
+  // Anónimo: ni el nombre ni el celular de quien lo mandó, tampoco acá (la política de privacidad dice "Anónimo").
+  const persona = p.anonimo ? null : muro.personas.get(String(p.autor));
   const reportes = muro.reportes ? muro.reportes.get(String(p.id)) || 0 : 0;
   const num = persona ? soloNumeros(persona.celular) : '';
+  // Solo los pedidos de antes de la 1.0.3 tienen registro (la app ya no pide registrarse): los nuevos no muestran "De:".
   const de = persona ? [nombreReg(persona) || '(sin nombre)', String(persona.celular || '').trim()].filter(Boolean).join(' · ')
-    : muro.errorPersonas ? 'no se pudo leer' : 'sin datos de registro (los borraron o todavía no los completó)';
+    : muro.errorPersonas && !p.anonimo ? 'no se pudo leer' : null;
+  const anonimoTexto = p.anonimo ? (p.campana ? 'Lo mandó como anónimo: en la lista aparece como "Anónimo".' : 'Lo mandó como anónimo.') : '';
   const botones = [];
   // Los "solo para el equipo" se pueden pasar a una lista (se publican ahí con el nombre o "Anónimo", como los mandó la persona).
   const campanasActivas = (muro.campanas || []).filter((c) => c.activa);
@@ -3049,6 +3086,11 @@ function tarjetaPedido(p) {
   if (num.length >= 6) botones.push(el('a', { class: 'btn sec chico reg-wa', href: 'https://wa.me/' + num, target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp' }));
   const borrar = el('button', { class: 'btn peligro chico', type: 'button', text: 'Borrar' });
   borrar.addEventListener('click', () => borrarPedido(p, borrar));
+  if (!(muro.bloqueados || []).some((b) => String(b.usuario) === String(p.autor))) {
+    const bloquear = el('button', { class: 'btn peligro chico', type: 'button', text: 'Bloquear a esta persona' });
+    bloquear.addEventListener('click', () => bloquearAutor(p, bloquear));
+    botones.push(bloquear);
+  } else botones.push(el('span', { class: 'chip reportado', text: 'Persona bloqueada' }));
   botones.push(borrar);
   return el('div', { class: 'card' },
     el('div', { class: 'meta', style: 'margin:0' },
@@ -3059,11 +3101,12 @@ function tarjetaPedido(p) {
       p.campana ? el('span', { class: p.visible ? 'chip verde' : p.revisado ? 'chip gris' : 'chip aprox', text: p.visible ? 'Publicado' : p.revisado ? 'Oculto' : 'Pendiente' }) : null,
       p.contestada ? el('span', { class: 'chip verde', text: 'Contestada' }) : null,
       reportes ? el('span', { class: 'chip reportado', text: reportes === 1 ? 'Reportado 1 vez' : 'Reportado ' + reportes + ' veces' }) : null,
+      muro.reportesPersona && muro.reportesPersona.has(String(p.id)) ? el('span', { class: 'chip reportado', text: 'Reportaron a la persona' }) : null,
       p.idioma === 'en' ? el('span', { class: 'chip gris', text: 'En inglés' }) : null),
     el('p', { class: 'pedido-texto', text: String(p.texto || '') }),
     el('p', { class: 'meta', text: [(p.campana ? 'Se ve como: ' : 'Nombre: ') + publico, fechaLinda(p.fecha), p.campana && (p.visible || oraron) ? plural(oraron, 'persona oró', 'personas oraron') : ''].filter(Boolean).join(' · ') }),
-    el('div', { class: 'de' }, el('b', { text: 'De: ' }), de,
-      p.anonimo ? el('small', { text: p.campana ? 'Anónimo para los demás: en la lista aparece como "Anónimo".' : 'Lo mandó como anónimo.' }) : null),
+    de ? el('div', { class: 'de' }, el('b', { text: 'De: ' }), de, anonimoTexto ? el('small', { text: anonimoTexto }) : null)
+      : anonimoTexto ? el('p', { class: 'meta', text: anonimoTexto }) : null,
     p.contestada && testimonio ? el('div', { class: 'testimonio' }, el('b', { text: 'Testimonio: ' }), testimonio) : null,
     el('div', { class: 'acciones' }, ...botones));
 }
@@ -3137,12 +3180,184 @@ async function borrarPedido(p, boton) {
   pintarListaMuro();
 }
 
+// ---------- Pedidos para sacar una foto de la galería ----------
+// Los manda cualquiera desde la app ("Pedir sacarla"), con su nombre real, un contacto y el motivo (tabla pedidos_foto,
+// supabase/cuidado_113.sql). Solo los ve el panel. "Sacar la foto" la oculta en la app y borra el archivo del sitio.
+const sacarVacio = () => ({ lista: null, error: "", cargando: false, msg: null });
+let sacar = sacarVacio();
+
+async function cargarFotos() {
+  if (!hayDb() || !supa || sacar.cargando) return;
+  const m = sacar;
+  m.cargando = true;
+  try {
+    m.lista = await leerTodas('pedidos_foto?select=id,foto,nombre,contacto,motivo,resuelto,fecha&order=resuelto.asc,fecha.desc,id.asc');
+    m.error = '';
+  } catch (e) { m.error = e.message; m.lista = m.lista || []; }
+  finally { m.cargando = false; }
+  if (m !== sacar || !datos) return;
+  pintarTabs();
+  if (tab === 'fotos') pintarFotos($('#vista'));
+}
+
+function pintarFotos(v) {
+  const titulo = el('h2', { text: 'Pedidos para sacar fotos' });
+  const explica = el('p', { class: 'ayuda', text: 'Personas que pidieron desde la app que se saque una foto de la galería. Si aparece esa persona o un hijo suyo, sácala.' });
+  if (!supa) { v.replaceChildren(titulo, explica, el('div', { class: 'card alerta' }, el('p', { class: 'ayuda', style: 'margin:0', text: supaProblema || 'Sal del panel y vuelve a entrar.' }))); return; }
+  const xs = sacar.lista;
+  v.replaceChildren(titulo, explica,
+    el('div', { class: 'acciones', style: 'margin:0 0 12px' }, el('button', { class: 'btn sec', type: 'button', text: 'Actualizar', on: { click: () => cargarFotos() } })),
+    ...(notaVigente(sacar.msg) ? [el('p', { class: 'ayuda ' + (sacar.msg.ok ? 'ok' : 'error'), text: sacar.msg.texto })] : []),
+    ...(sacar.error ? [el('p', { class: 'ayuda error', text: sacar.error })] : []),
+    ...(!xs ? [el('p', { class: 'ayuda', text: 'Cargando...' })]
+      : xs.length ? xs.map(tarjetaFoto) : sacar.error ? [] : [el('p', { class: 'ayuda', text: 'Nadie pidió sacar una foto.' })]));
+  if (!xs) cargarFotos();
+}
+
+// Todo lo escribe la persona: va siempre como texto. La foto solo se muestra si es de la galería.
+function tarjetaFoto(p) {
+  const url = String(p.foto || '');
+  const deGaleria = url.startsWith(SITIO_FOTOS) || url.startsWith(SUPA + '/storage/v1/object/public/galeria/');
+  const contacto = String(p.contacto || '').trim(), num = soloNumeros(contacto);
+  const botones = [];
+  const boton = (clase, texto, hacer) => { const b = el('button', { class: clase, type: 'button', text: texto }); b.addEventListener('click', () => hacer(b)); botones.push(b); };
+  if (!p.resuelto) {
+    if (deGaleria) boton('btn chico', 'Sacar la foto', (b) => sacarFoto(p, b));
+    boton('btn sec chico', 'Marcar como resuelto', (b) => resolverFoto(p, b));
+  }
+  if (contacto.includes('@')) botones.push(el('a', { class: 'btn sec chico', href: 'mailto:' + encodeURIComponent(contacto).replace('%40', '@'), text: 'Escribirle' }));
+  else if (num.length >= 6) botones.push(el('a', { class: 'btn sec chico reg-wa', href: 'https://wa.me/' + num, target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp' }));
+  boton('btn peligro chico', 'Borrar el pedido', (b) => borrarPedidoFoto(p, b));
+  return el('div', { class: 'card' },
+    el('div', { class: 'meta', style: 'margin:0 0 8px' }, el('span', { class: 'chip ' + (p.resuelto ? 'verde' : 'aprox'), text: p.resuelto ? 'Resuelto' : 'Pendiente' })),
+    deGaleria ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, el('img', { src: url, alt: 'La foto', loading: 'lazy', style: 'display:block;max-width:100%;max-height:260px;border-radius:12px' }))
+      : el('p', { class: 'ayuda', text: 'El pedido no trae una foto de la galería: ' + url.slice(0, 200) }),
+    el('p', { class: 'pedido-texto', text: String(p.motivo || '') }),
+    el('div', { class: 'de' }, el('b', { text: 'Lo pide: ' }), `${String(p.nombre || '')} · ${contacto}`),
+    el('p', { class: 'meta', text: fechaLinda(p.fecha) }),
+    el('div', { class: 'acciones' }, ...botones));
+}
+
+async function anotarResuelto(p) {
+  const r = await db('pedidos_foto?select=id,resuelto&id=eq.' + encodeURIComponent(String(p.id)), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ resuelto: true }) });
+  if (!r.ok) throw await errorDb(r);
+  const xs = await r.json().catch(() => null);
+  if (!Array.isArray(xs) || !xs.length || xs[0].resuelto !== true) throw new Error('La base no dejó marcarlo.');
+  p.resuelto = true;
+}
+
+async function resolverFoto(p, boton) {
+  boton.disabled = true;
+  try { await anotarResuelto(p); sacar.msg = nota(true, 'Marcado como resuelto.'); }
+  catch (e) { sacar.msg = nota(false, 'No se cambió: ' + e.message); }
+  pintarTabs(); if (tab === 'fotos') pintarFotos($('#vista'));
+}
+
+async function borrarPedidoFoto(p, boton) {
+  if (!confirm('¿Borrar este pedido, con el nombre y el contacto de la persona? La foto no cambia.')) return;
+  boton.disabled = true;
+  try { await dbBorrar('pedidos_foto', p.id); sacar.lista = (sacar.lista || []).filter((x) => x.id !== p.id); sacar.msg = nota(true, 'Pedido borrado.'); }
+  catch (e) { sacar.msg = nota(false, 'No se borró: ' + e.message); }
+  pintarTabs(); if (tab === 'fotos') pintarFotos($('#vista'));
+}
+
+// Primero la oculta en la app (al instante) y después borra los archivos.
+async function sacarFoto(p, boton) {
+  if (!confirm('¿Sacar esta foto? Deja de verse en la app para todos y se borra el archivo. También se guardan los cambios que tengas sin guardar en el panel.')) return;
+  boton.disabled = true; boton.textContent = 'Sacando...';
+  try {
+    if (!Array.isArray(datos.galeria_ocultas)) datos.galeria_ocultas = [];
+    if (!datos.galeria_ocultas.includes(p.foto)) { datos.galeria_ocultas.push(p.foto); cambio(); }
+    if (!await guardar()) throw new Error($('#estado').textContent || 'no se pudo guardar.');
+    let queda = '';
+    try { await borrarArchivosFoto(p.foto); } catch (e) { queda = ' El archivo no se pudo borrar (' + e.message + '), pero en la app ya no se ve.'; }
+    await anotarResuelto(p);
+    sacar.msg = nota(!queda, 'Listo: la foto ya no se ve en la app.' + queda);
+  } catch (e) { sacar.msg = nota(false, 'No se sacó: ' + e.message); }
+  pintarTabs(); if (tab === 'fotos') pintarFotos($('#vista'));
+}
+
+const SITIO_FOTOS = `https://raw.githubusercontent.com/${DUENO}/${REPO}/main/fotos/galeria/`;
+async function borrarArchivosFoto(url) {
+  const nombre = (s) => /^([\w-]+\/)?[\w-]+\.(jpe?g|png|webp)$/i.test(s) ? s : null;
+  const chica = (s) => s.replace(/(\.\w+)$/, '-m$1');
+  const enBase = SUPA + '/storage/v1/object/public/galeria/';
+  if (url.startsWith(enBase)) {
+    const f = nombre(url.slice(enBase.length));
+    if (!f) throw new Error('dirección desconocida');
+    const token = await tokenDb();
+    const r = await fetch(`${SUPA}/storage/v1/object/galeria`, { method: 'DELETE', cache: 'no-store', signal: conTiempo(20000), headers: { ...cabDb(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [f, chica(f)] }) });
+    if (!r.ok) throw new Error('la base respondió ' + r.status);
+    if (!(await r.json().catch(() => [])).length) throw new Error('la base no encontró el archivo o no dejó borrarlo');
+    return;
+  }
+  const f = url.startsWith(SITIO_FOTOS) ? nombre(url.slice(SITIO_FOTOS.length)) : null;
+  if (!f) throw new Error('dirección desconocida');
+  const ruta = 'fotos/galeria/' + f;
+  // 1) La lista de la galería, sin esa foto.
+  const r = await api('contents/galeria.json');
+  if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+  const j = await r.json(), g = JSON.parse(de64(j.content));
+  let habia = false;
+  for (const a of g.albumes || []) { const n = a.fotos.length; a.fotos = a.fotos.filter((x) => x.f !== ruta); if (a.fotos.length < n) habia = true; }
+  const mensaje = (message) => ({ message, author: FIRMA, committer: FIRMA });
+  if (habia) {
+    const w = await api('contents/galeria.json', { method: 'PUT', body: JSON.stringify({ ...mensaje('Panel: se sacó una foto de la galería'), content: a64(JSON.stringify(g, null, 1)), sha: j.sha }) });
+    if (!w.ok) throw new Error('GitHub respondió ' + w.status);
+  }
+  // 2) Los dos archivos.
+  for (const x of [ruta, chica(ruta)]) {
+    const i = await api('contents/' + x);
+    if (i.status === 404) continue;
+    if (!i.ok) throw new Error('GitHub respondió ' + i.status);
+    const d = await api('contents/' + x, { method: 'DELETE', body: JSON.stringify({ ...mensaje('Panel: se sacó una foto de la galería'), sha: (await i.json()).sha }) });
+    if (!d.ok) throw new Error('GitHub respondió ' + d.status);
+  }
+}
+
+// ---------- Personas bloqueadas ----------
+// No pueden mandar pedidos ni crear listas. Se bloquea desde un pedido (función bloquear_autor de la base).
+async function bloquearAutor(p, boton) {
+  if (!confirm('¿Bloquear a quien mandó este pedido? No va a poder mandar más pedidos ni crear listas, y se oculta todo lo que tiene publicado.')) return;
+  boton.disabled = true;
+  try {
+    const r = await db('rpc/bloquear_autor', { method: 'POST', body: JSON.stringify({ p_pedido: p.id }) });
+    if (!r.ok) throw await errorDb(r);
+    muro.msg = nota(true, 'Listo: esa persona ya no puede publicar.');
+    muro.pedidos = null;
+    await cargarMuro();
+  } catch (e) { muro.msg = nota(false, 'No se bloqueó: ' + e.message); boton.disabled = false; pintarListaMuro(); }
+}
+
+function cajaBloqueados() {
+  const xs = muro.bloqueados || [];
+  if (!xs.length) return null;
+  return el('details', { class: 'card' }, el('summary', { text: plural(xs.length, 'persona bloqueada', 'personas bloqueadas') }),
+    ...xs.map((b) => {
+      const x = el('button', { class: 'btn sec chico', type: 'button', text: 'Desbloquear' });
+      x.addEventListener('click', async () => {
+        x.disabled = true;
+        try {
+          const r = await db('bloqueados?select=usuario&usuario=eq.' + encodeURIComponent(String(b.usuario)), { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+          if (!r.ok) throw await errorDb(r);
+          muro.bloqueados = xs.filter((y) => y.usuario !== b.usuario);
+          muro.msg = nota(true, 'Desbloqueada: ya puede publicar. Lo que se le ocultó sigue oculto.');
+        } catch (e) { muro.msg = nota(false, 'No se desbloqueó: ' + e.message); }
+        pintarListaMuro();
+      });
+      return el('div', { style: 'display:flex;align-items:center;gap:10px;margin:10px 0 0' },
+        el('div', { style: 'flex:1;min-width:0' }, el('b', { text: String(b.nombre || 'Anónimo') }), el('p', { class: 'meta', style: 'margin:0', text: `${fechaLinda(b.fecha)} · “${String(b.texto || '')}”` })), x);
+    }));
+}
+
 // ---------- Listas de Oración: grupos privados con un código (las crea y las maneja solo el panel) ----------
 // En la app, la persona pone el código y queda unida a la lista: ve sus pedidos aprobados y puede mandar los suyos.
 const campVacio = () => ({ lista: null, cuentas: new Map(), error: '', cuando: 0, cargando: false, msg: null });
 let camp = campVacio(), cajaCamp = null, botonesCamp = [];
 const LETRAS_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin I, O, 0 ni 1, que se confunden al dictarlos
-const codigoAlAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => LETRAS_CODIGO[b % LETRAS_CODIGO.length]).join('');
+// 8 al azar entre 32 (256 es múltiplo de 32: todas salen igual de seguido). Se comparten con el link, no hace falta recordarlos.
+const codigoAlAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => LETRAS_CODIGO[b % LETRAS_CODIGO.length]).join('');
+const yaUsado = async (r) => r.status === 409 || String((await r.clone().json().catch(() => ({}))).code || '') === '23505';
 const linkLista = (c) => 'https://carpadelencuentro.github.io/lista/?c=' + encodeURIComponent(c.codigo);
 // El link abre la app directo en la lista (o lleva a la tienda si no la tiene).
 const mensajeCampana = (c) => `Súmate a la lista de oración "${c.nombre}" en la app Carpa del Encuentro. Código: ${c.codigo}\n${linkLista(c)}`;
@@ -3151,7 +3366,7 @@ const cuentasVacias = () => ({ personas: 0, pendientes: 0, publicados: 0 });
 
 function pintarCampanas(v) {
   const titulo = el('h2', { text: 'Listas de Oración' });
-  const explica = el('p', { class: 'ayuda', text: 'Cada lista es un grupo privado de oración con su propio código y su link. Desde la app (1.0.6 en adelante) cualquiera puede crear la suya en Oración → Listas de Oración; acá ves todas y puedes crear las del equipo. Quien toca el link o pone el código entra a la lista: ve sus pedidos y puede mandar los suyos, que se publican al instante. Sin el link o el código no se ve nada. Quien creó una lista puede borrar los pedidos que pongan en ella; tú puedes ocultar o borrar cualquiera en Pedidos de oración.' });
+  const explica = el('p', { class: 'ayuda', text: 'Cada lista es un grupo privado de oración con su propio código y su link. Desde la app (1.0.6 en adelante) cualquiera puede crear la suya en Oración → Listas de Oración; aquí ves todas y puedes crear las del equipo. Quien toca el link o pone el código entra a la lista: ve sus pedidos y puede mandar los suyos, que se publican al instante. Sin el link o el código no se ve nada. Quien creó una lista puede borrar los pedidos que pongan en ella; tú puedes ocultar o borrar cualquiera en Pedidos de oración.' });
   cajaCamp = null; botonesCamp = [];
   if (!hayDb()) { v.replaceChildren(titulo, explica, el('div', { class: 'card alerta' }, el('b', { text: 'Falta activar la base en línea (se hace una sola vez)' }), pasosSupabase())); return; }
   const mal = problemaConfig();
@@ -3173,7 +3388,7 @@ async function cargarCampanas() {
   m.cargando = true;
   pintarListaCamp();
   try {
-    // El panel ve todas las listas, todos los miembros y todos los pedidos: con eso se cuentan.
+    // El panel ve las listas de la Carpa (no las que crea la gente), sus miembros y sus pedidos: con eso se cuentan.
     const [cs, ms, ps] = await Promise.all([
       leerTodas('campanas?select=id,nombre,codigo,activa,creada&order=creada.desc,id.asc'),
       leerTodas('miembros?select=campana&order=campana.asc,usuario.asc'),
@@ -3207,6 +3422,8 @@ function tarjetaCampana(c) {
   estado.addEventListener('click', () => cambiarActiva(c, estado));
   const borrar = el('button', { class: 'btn peligro chico', type: 'button', text: 'Borrar' });
   borrar.addEventListener('click', () => borrarCampana(c, k, borrar));
+  const otroCodigo = el('button', { class: 'btn sec chico', type: 'button', text: 'Cambiar código' });
+  otroCodigo.addEventListener('click', () => cambiarCodigo(c, otroCodigo));
   return el('div', { class: 'card' },
     el('div', { class: 'meta', style: 'margin:0' },
       el('span', { class: c.activa ? 'chip verde' : 'chip gris', text: c.activa ? 'Activa' : 'Pausada' }),
@@ -3220,7 +3437,34 @@ function tarjetaCampana(c) {
       botonCopiar('Copiar link', () => linkLista(c)),
       botonCopiar('Copiar mensaje', () => mensajeCampana(c)),
       el('button', { class: 'btn sec chico', type: 'button', text: 'Ver pedidos', on: { click: () => verPedidosDe(c) } }),
-      estado, borrar));
+      otroCodigo, estado, borrar));
+}
+
+// Le pone a la lista un código nuevo al azar (por ejemplo, si el que tiene es una palabra fácil de adivinar).
+// Los que ya se unieron siguen en la lista; el código y el link viejos dejan de servir para unirse.
+async function cambiarCodigo(c, boton) {
+  if (!confirm(`¿Cambiarle el código a la lista "${c.nombre}"?\n\nSe le pone uno nuevo al azar. El código ${c.codigo} y su link dejan de servir para unirse. Los que ya están en la lista siguen en ella. Después pásales el código nuevo a los que falten, con "Copiar mensaje".`)) return;
+  boton.disabled = true;
+  try {
+    let fila = null;
+    for (let intento = 0; intento < 5 && !fila; intento++) {
+      const codigo = codigoAlAzar();
+      const r = await db('campanas?id=eq.' + encodeURIComponent(c.id) + '&select=id,codigo', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ codigo }) });
+      // Si justo ese código ya lo usa otra lista, se prueba con otro.
+      if (!r.ok) { if (await yaUsado(r)) continue; throw await errorDb(r); }
+      const xs = await r.json().catch(() => null);
+      if (!Array.isArray(xs) || !xs.length || xs[0].codigo !== codigo) throw new Error(`La base no dejó cambiarlo: el panel tiene que entrar con el usuario ${SUPA_EMAIL} y hay que haber corrido supabase/setup.sql.`);
+      fila = xs[0];
+    }
+    if (!fila) throw new Error('No encontré un código libre. Prueba de nuevo.');
+    const antes = c.codigo;
+    c.codigo = fila.codigo;
+    if (muro.campanas) for (const x of muro.campanas) if (x.id === c.id) x.codigo = c.codigo;
+    muro.cuando = 0;
+    camp.msg = nota(true, `Listo: "${c.nombre}" tiene el código nuevo ${c.codigo}. El ${antes} ya no sirve para unirse. Pásales el nuevo con "Copiar mensaje".`);
+  } catch (e) { camp.msg = nota(false, 'No se cambió el código: ' + e.message); }
+  boton.disabled = false;
+  pintarListaCamp();
 }
 
 async function copiar(texto) {
@@ -3238,7 +3482,7 @@ function botonCopiar(texto, valor) {
   const b = el('button', { class: 'btn sec chico', type: 'button', text: texto });
   b.addEventListener('click', async () => {
     if (await copiar(valor())) { b.textContent = '¡Copiado!'; setTimeout(() => { b.textContent = texto; }, 2000); }
-    else window.prompt('No pude copiarlo solo. Selecciónalo y cópialo de acá:', valor());
+    else window.prompt('No pude copiarlo solo. Selecciónalo y cópialo de aquí:', valor());
   });
   return b;
 }
@@ -3246,18 +3490,22 @@ function botonCopiar(texto, valor) {
 function nuevaCampana() {
   abrirDialogo('Nueva lista', [
     { clave: 'nombre', etiqueta: 'Nombre', max: 80, placeholder: 'Ej: Ayuno de noviembre' },
-    { clave: 'codigo', etiqueta: 'Código', valor: codigoAlAzar(), max: 12, mayusculas: true, ayuda: 'Es lo que la gente pone en la app para unirse. De 4 a 12 letras o números, sin espacios. Puedes dejar este o escribir uno fácil de decir (por ejemplo AYUNO2026).' },
+    { clave: 'codigo', etiqueta: 'Código', valor: codigoAlAzar(), max: 12, soloLectura: true, ayuda: 'Es lo que la gente pone en la app para unirse. Se elige solo y al azar, para que nadie lo pueda adivinar. No hace falta dictarlo: pásalo con el link o con "Copiar mensaje".' },
   ], async (v) => {
-    const nombre = v.nombre, codigo = v.codigo.toUpperCase();
+    const nombre = v.nombre;
+    let codigo = v.codigo.toUpperCase();
     if (!nombre) return 'Escribe el nombre de la lista.';
     if (nombre.length > 80) return 'El nombre puede tener hasta 80 letras.';
-    // 6 o más: con códigos cortos se podría adivinar probando al azar.
-    if (!/^[A-Z0-9]{6,12}$/.test(codigo)) return 'El código tiene que tener de 6 a 12 letras (sin Ñ ni tildes) o números, sin espacios.';
+    if (!/^[A-Z0-9]{6,12}$/.test(codigo)) codigo = codigoAlAzar();
     if (!supa) return supaProblema || 'Falta conectar el usuario del panel. Sal del panel y vuelve a entrar.';
-    const r = await db('campanas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ nombre, codigo }) });
+    // Si justo ese código ya lo usa otra lista, se prueba con otro al azar.
+    let r;
+    for (let intento = 0; intento < 5; intento++, codigo = codigoAlAzar()) {
+      r = await db('campanas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ nombre, codigo }) });
+      if (r.ok || !(await yaUsado(r))) break;
+    }
     if (!r.ok) {
-      const j = await r.clone().json().catch(() => ({}));
-      if (r.status === 409 || String(j.code || '') === '23505') return 'Ese código ya lo usa otra lista. Elige otro.';
+      if (await yaUsado(r)) return 'No encontré un código libre. Prueba de nuevo.';
       throw await errorDb(r);
     }
     const xs = await r.json().catch(() => null);
@@ -3320,13 +3568,14 @@ function verPedidosDe(c) {
 }
 
 // ---------- Cifrado ----------
-// clave.json (público) guarda {v:2, iter, sal, iv, datos}: AES-GCM-256 con clave PBKDF2-SHA256 de la contraseña.
-// Adentro va {github, firebase}. El formato viejo (sin "v", 310000 vueltas, solo el token) se acepta y se migra.
+// La configuración cifrada ("sobre") es {v:2, iter, sal, iv, datos}: AES-GCM-256 con una llave PBKDF2-SHA256 de la
+// contraseña. Adentro va {github, firebase: null}: la clave de Firebase ya no se guarda (firebase queda vacío para
+// que la entienda igual el panel anterior). Cada vez que se guarda, la sal y el iv son nuevos.
+// Va en la tabla panel_claves de la base en línea o, mientras esa tabla no exista, en clave.json (público).
+// El formato viejo (sin "v", 310000 vueltas, solo el token) se acepta y se pasa al nuevo.
 const ITER = 600000, ITER_VIEJO = 310000;
 const b64 = (u8) => { let x = ''; for (let i = 0; i < u8.length; i += 0x8000) x += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(x); };
 const deb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-const b64url = (u8) => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const pemABytes = (pem) => deb64(String(pem).replace(/-----[A-Z ]+-----/g, '').replace(/\\n/g, '').replace(/\s+/g, ''));
 const a64 = (s) => b64(new TextEncoder().encode(s));
 const de64 = (s) => new TextDecoder().decode(deb64(s.replace(/\n/g, '')));
 
@@ -3334,23 +3583,41 @@ async function llave(pass, sal, iter = ITER) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-async function cifrar(texto, pass) {
-  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await llave(pass, sal, ITER), new TextEncoder().encode(texto));
-  return { v: 2, iter: ITER, sal: b64(sal), iv: b64(iv), datos: b64(new Uint8Array(c)) };
+// Una llave con sal nueva, para guardar: { k (no exportable), sal, iter }.
+async function nuevaLlave(pass) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  return { k: await llave(pass, sal, ITER), sal: b64(sal), iter: ITER };
 }
-async function descifrar(j, pass) {
-  const iter = j.v === 2 ? j.iter : ITER_VIEJO;
-  const c = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(j.iv) }, await llave(pass, deb64(j.sal), iter), deb64(j.datos));
-  return new TextDecoder().decode(c);
+async function cifrarConLlave(texto, ls) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ls.k, new TextEncoder().encode(texto));
+  return { v: 2, iter: ls.iter, sal: ls.sal, iv: b64(iv), datos: b64(new Uint8Array(c)) };
 }
-async function abrirSecretos(j, pass) {
-  const texto = await descifrar(j, pass);
-  if (j.v !== 2) return { secretos: { github: texto.trim(), firebase: null }, viejo: true };
+// Lo que hay adentro de un sobre ya descifrado: solo la clave de GitHub.
+function leerSecretos(j, texto) {
+  if (j.v !== 2) return { github: texto.trim() };
   const s = JSON.parse(texto);
-  if (!s || typeof s.github !== 'string') throw new Error('formato');
-  return { secretos: { github: s.github, firebase: s.firebase && typeof s.firebase === 'object' ? s.firebase : null }, viejo: false };
+  if (!s || typeof s.github !== 'string' || !s.github) throw new Error('formato');
+  return { github: s.github };
 }
+// Abre un sobre con la contraseña. Devuelve los secretos, si es del formato viejo y la llave que lo abrió.
+async function abrirSecretos(j, pass) {
+  const iter = j.v === 2 ? j.iter : ITER_VIEJO;
+  const k = await llave(pass, deb64(j.sal), iter);
+  const c = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(j.iv) }, k, deb64(j.datos));
+  const secretos = leerSecretos(j, new TextDecoder().decode(c));
+  return { secretos, viejo: j.v !== 2, llave: j.v === 2 ? { k, sal: j.sal, iter } : null };
+}
+// Abre un sobre con una llave ya armada (la de la sesión recordada). Si es de otra llave, tira error.
+async function abrirConLlave(j, ls) {
+  if (!ls || j.v !== 2 || j.sal !== ls.sal || j.iter !== ls.iter) throw new Error('otra llave');
+  const c = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(j.iv) }, ls.k, deb64(j.datos));
+  return leerSecretos(j, new TextDecoder().decode(c));
+}
+const sobreBien = (c) => !!c && typeof c === 'object' && typeof c.sal === 'string' && typeof c.iv === 'string' && typeof c.datos === 'string' &&
+  (c.v === undefined || (c.v === 2 && Number.isInteger(c.iter) && c.iter >= 100000 && c.iter <= 5000000));
+
+// clave.json en GitHub (público). Se lee sin clave: todavía no se tiene. null si no está.
 async function leerClaveCifrada() {
   const r = await api('contents/clave.json', {}, null);
   if (r.status === 404) return null;
@@ -3359,18 +3626,147 @@ async function leerClaveCifrada() {
   const j = await r.json();
   let c = null;
   try { c = JSON.parse(de64(j.content)); } catch (e) {}
-  const valido = c && typeof c.sal === 'string' && typeof c.iv === 'string' && typeof c.datos === 'string' &&
-    (c.v === undefined || (c.v === 2 && Number.isInteger(c.iter) && c.iter >= 100000 && c.iter <= 5000000));
-  if (!valido) throw new Error('La configuración guardada está dañada.');
+  if (!sobreBien(c)) throw new Error('La configuración guardada está dañada.');
   return { ...c, sha: j.sha };
 }
-async function escribirClave(nuevos, pass, shaClave) {
-  const cuerpo = { message: 'Panel: configuración de acceso', content: a64(JSON.stringify(await cifrar(JSON.stringify(nuevos), pass))) };
+// Guarda el sobre en clave.json con [token] (así una clave nueva se prueba guardando). Devuelve el sha nuevo.
+async function escribirClave(sobre, shaClave, token) {
+  const cuerpo = { message: 'Panel: configuración de acceso', content: a64(JSON.stringify(sobre)), author: FIRMA, committer: FIRMA };
   if (shaClave) cuerpo.sha = shaClave;
-  const r = await api('contents/clave.json', { method: 'PUT', body: JSON.stringify(cuerpo) }, nuevos.github);
+  const r = await api('contents/clave.json', { method: 'PUT', body: JSON.stringify(cuerpo) }, token);
   if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('La clave de GitHub no tiene permiso para guardar. Revisa que tenga Contents: Read and write.');
   if (r.status === 409 || r.status === 422) throw new Error('La configuración cambió mientras tanto. Recarga la página y prueba de nuevo.');
   if (!r.ok) throw new Error('No pude guardar la configuración (' + r.status + ').');
+  const j = await r.json().catch(() => ({}));
+  return j && j.content ? j.content.sha : null;
+}
+// Borra clave.json de GitHub (con el sha que se leyó: si cambió mientras tanto, no se borra).
+async function borrarClaveJson(shaClave, token = secretos && secretos.github) {
+  const r = await api('contents/clave.json', {
+    method: 'DELETE',
+    body: JSON.stringify({ message: 'Panel: la configuración de acceso pasó a la base en línea', sha: shaClave, author: FIRMA, committer: FIRMA }),
+  }, token);
+  if (r.status === 404) return;
+  if (r.status === 409 || r.status === 422) throw new Error('clave.json cambió mientras tanto');
+  if (r.status === 401 || r.status === 403) throw new Error('la clave de GitHub no tiene permiso para borrarlo');
+  if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+}
+
+// La configuración en la base en línea: la fila id = 1 de public.panel_claves, que solo puede leer y escribir el
+// usuario del panel (sin su sesión, nadie la puede bajar). Hasta que se corra el SQL nuevo, la tabla no existe.
+async function leerSobreTabla() {
+  if (!supa) return { estado: 'sin-sesion' };
+  const r = await db('panel_claves?select=datos&id=eq.1');
+  if (!r.ok) {
+    const j = await r.clone().json().catch(() => ({}));
+    if (r.status === 404 || ['42P01', 'PGRST205'].includes(String(j.code || ''))) return { estado: 'no-existe' };
+    throw await errorDb(r);
+  }
+  const xs = await r.json().catch(() => null);
+  if (!Array.isArray(xs)) throw new Error('La base en línea respondió algo que no se entiende.');
+  if (!xs.length) return { estado: 'vacia' };
+  if (!sobreBien(xs[0].datos)) throw new Error('La configuración guardada en la base en línea está dañada.');
+  return { estado: 'ok', sobre: xs[0].datos };
+}
+// Sin la sesión no se puede leer la tabla, pero la base sí dice si existe. false solo si seguro que no existe.
+async function hayTablaClaves() {
+  try {
+    const r = await db('panel_claves?select=id&limit=1');
+    if (r.ok) return true;
+    const j = await r.json().catch(() => ({}));
+    return !(r.status === 404 || ['42P01', 'PGRST205'].includes(String(j.code || '')));
+  } catch (e) { return true; }
+}
+// Sin ivAnterior crea la fila (la primera vez). Con ivAnterior la pisa solo si nadie la cambió mientras tanto
+// (el iv cambia cada vez que se guarda).
+async function escribirSobreTabla(sobre, ivAnterior) {
+  const ahora = new Date().toISOString();
+  const r = ivAnterior
+    ? await db('panel_claves?id=eq.1&datos->>iv=eq.' + encodeURIComponent(ivAnterior), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ datos: sobre, actualizado: ahora }) })
+    : await db('panel_claves', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ id: 1, datos: sobre, actualizado: ahora }) });
+  if (!r.ok) {
+    const j = await r.clone().json().catch(() => ({}));
+    if (String(j.code || '') === '23505' || r.status === 409) throw new Error('Ya había una configuración guardada en la base en línea. Recarga la página y entra de nuevo.');
+    throw await errorDb(r);
+  }
+  const xs = await r.json().catch(() => null);
+  if (!Array.isArray(xs) || xs.length !== 1) throw new Error('La configuración cambió mientras tanto. Recarga la página y prueba de nuevo.');
+}
+
+// Busca la configuración: primero en la tabla (hace falta la sesión de la base) y, si no está ahí, en clave.json.
+// Devuelve { sobre (o null), fuente: 'tabla' | 'archivo', tabla: lo que se vio en la tabla, error }.
+async function buscarSobre() {
+  let tabla = !hayDb() ? 'apagada' : 'sin-sesion', error = null;
+  if (supa) {
+    try {
+      const t = await leerSobreTabla();
+      tabla = t.estado;
+      if (t.estado === 'ok') return { sobre: t.sobre, fuente: 'tabla', tabla };
+    } catch (e) { tabla = 'error'; error = e; }
+  }
+  return { sobre: await leerClaveCifrada(), fuente: 'archivo', tabla, error };
+}
+
+// Pasa la configuración de clave.json (público) a la tabla de la base en línea. Solo si quedó bien guardada (se
+// vuelve a leer y se abre con la contraseña, o con la llave de la sesión recordada) borra clave.json de GitHub.
+// Si algo falla, todo sigue como antes (con clave.json) y se vuelve a probar la próxima vez que se entre.
+// [viejo]: el sobre de clave.json (con su sha). [ivTabla]: si la fila ya está pero no se pudo abrir, se reemplaza.
+async function migrarClaves({ viejo, pass = null, llave: lr = null, ivTabla = null }) {
+  const est = $('#loginEstado');
+  est.textContent = 'Pasando la configuración a la base en línea...'; est.className = 'ayuda';
+  let ls;
+  try {
+    ls = pass ? await nuevaLlave(pass) : lr;
+    const github = secretos.github;
+    const sobre = await cifrarConLlave(JSON.stringify({ github, firebase: null }), ls);
+    await escribirSobreTabla(sobre, ivTabla);
+    const t = await leerSobreTabla();
+    if (t.estado !== 'ok' || ['v', 'iter', 'sal', 'iv', 'datos'].some((k) => t.sobre[k] !== sobre[k])) throw new Error('la copia de la base no quedó igual');
+    const control = pass ? (await abrirSecretos(t.sobre, pass)).secretos : await abrirConLlave(t.sobre, ls);
+    if (control.github !== github) throw new Error('la copia de la base no se pudo abrir');
+  } catch (e) {
+    motivoTabla = e.message;
+    avisoClaves = { ok: false, texto: `No se pudo pasar la configuración del panel a la base en línea (${e.message}). Sigue en clave.json, como antes: se vuelve a probar la próxima vez que entres.` };
+    return;
+  }
+  fuenteClaves = 'tabla'; estadoTabla = 'ok'; motivoTabla = ''; llaveSobre = ls; formatoViejo = false;
+  try {
+    await borrarClaveJson(viejo.sha);
+    avisoClaves = { ok: true, texto: 'Listo: la configuración del panel pasó a la base en línea, donde solo la puede leer el usuario del panel, y se borró clave.json de GitHub. Las versiones anteriores de clave.json siguen en el historial de GitHub: si todavía no lo hiciste, cambia la contraseña y reemplaza la clave de GitHub en la pestaña Seguridad.' };
+  } catch (e) {
+    avisoClaves = { ok: false, texto: `La configuración del panel pasó a la base en línea, pero no se pudo borrar clave.json de GitHub (${e.message}). Se vuelve a probar la próxima vez que entres.` };
+  }
+}
+
+// Con la configuración ya en la base, clave.json no tiene que estar en GitHub (pudo fallar el borrado al pasarla, o
+// lo volvió a crear un panel viejo que quedó abierto en otra computadora): si está, se borra.
+async function limpiarClaveJson() {
+  const id = sesionDb;
+  try {
+    const r = await api('contents/clave.json');
+    if (!r.ok) return;
+    const j = await r.json();
+    if (id !== sesionDb || fuenteClaves !== 'tabla' || !secretos) return;
+    await borrarClaveJson(j.sha);
+    avisoClaves = { ok: true, texto: 'Se borró de GitHub el archivo clave.json, que ya no hace falta: la configuración del panel está en la base en línea. Las versiones anteriores siguen en el historial de GitHub: si todavía no lo hiciste, cambia la contraseña en la pestaña Seguridad.' };
+  } catch (e) {
+    avisoClaves = { ok: false, texto: `Quedó en GitHub el archivo clave.json, que ya no hace falta, y no se pudo borrar (${e.message}). Se vuelve a probar la próxima vez que entres.` };
+  }
+  if (id === sesionDb && secretos) pintarAvisoClaves();
+}
+
+// Lo que pasó con la configuración del panel al entrar (se pasó a la base, se borró clave.json, o falló).
+let avisoClaves = null;
+function pintarAvisoClaves() {
+  const caja = $('#avisoClaves');
+  if (!avisoClaves || !secretos) { caja.className = 'card oculto'; caja.replaceChildren(); return; }
+  const listo = el('button', { class: 'btn sec', type: 'button', text: 'Entendido' });
+  listo.addEventListener('click', () => { avisoClaves = null; pintarAvisoClaves(); });
+  caja.className = 'card ' + (avisoClaves.ok ? 'suave' : 'alerta');
+  caja.replaceChildren(
+    el('b', { class: avisoClaves.ok ? 'ok' : '', text: 'Configuración del panel' }),
+    el('p', { class: 'ayuda', style: 'margin:6px 0 0', text: avisoClaves.texto }),
+    el('div', { class: 'acciones' }, listo));
 }
 
 // ---------- Datos ----------
@@ -3399,6 +3795,17 @@ const CLAVES_APP = ['cambios', 'inicio', 'ocultos', 'ocultos_nombres', 'noticias
 // Lo que el panel cambió en esas mismas partes gana.
 // El link de la transmisión que está puesto ahora en la base (lo que ven los celulares), o undefined si no se pudo leer.
 let vivoEnBase;
+// Parte de los textos cambiados desde la app y les aplica solo lo que hizo el panel desde que cargó: lo que el panel
+// agregó o cambió gana, y lo que quitó con "Quitar" se quita (aunque siga en la copia de la app).
+function mezclarCambios(app) {
+  let antes = {};
+  try { const x = JSON.parse(cargadoApp.cambios); if (esObjeto(x)) antes = x; } catch (e) {}
+  const panel = esObjeto(datos.cambios) ? datos.cambios : {};
+  const r = { ...app };
+  for (const [t, v] of Object.entries(panel)) if (canon(v) !== canon(antes[t] ?? null)) r[t] = v;
+  for (const t of Object.keys(antes)) if (!(t in panel)) delete r[t];
+  return r;
+}
 async function traerCambiosApp() {
   vivoEnBase = undefined;
   if (!hayDb() || !supa) return;
@@ -3409,7 +3816,12 @@ async function traerCambiosApp() {
     const j = Array.isArray(xs) && xs[0] && xs[0].json;
     if (j && typeof j === 'object') vivoEnBase = j.config && typeof j.config.envivo_url === 'string' ? j.config.envivo_url.trim() : '';
     if (!j || typeof j !== 'object' || j.origen !== 'app') return;
-    for (const k of CLAVES_APP) if (j[k] !== undefined && (!cargadoApp || canon(datos[k] ?? null) === cargadoApp[k])) datos[k] = j[k];
+    for (const k of CLAVES_APP) {
+      if (j[k] === undefined) continue;
+      if (!cargadoApp || canon(datos[k] ?? null) === cargadoApp[k]) datos[k] = j[k];
+      // Los dos cambiaron textos en el mismo rato: se mezclan de a uno, así no se pierde lo que se hizo desde la app.
+      else if (k === 'cambios' && esObjeto(j.cambios)) datos.cambios = mezclarCambios(j.cambios);
+    }
     if (j.config && j.config.galeria_inicio) datos.config.galeria_inicio = j.config.galeria_inicio;
     // La transmisión en vivo se prende y apaga también desde la app.
     if (j.config && j.config.envivo_url !== undefined && (!cargadoApp || canon(datos.config.envivo_url ?? null) === cargadoApp.envivo)) datos.config.envivo_url = j.config.envivo_url;
@@ -3488,14 +3900,15 @@ async function guardar() {
   $('#guardar').disabled = true;
   $('#estado').className = 'estado';
   try {
+    // Link de la transmisión como lo dejó la persona en el panel, antes de traer lo que cambió la app:
+    // si es nuevo, al terminar se avisa a todos solo. Por un link que puso la app no se avisa desde acá.
+    const vivoPanel = datos.config.envivo_url;
+    const vivoAntes = cargadoApp ? cargadoApp.envivo : canon(null);
+    // Primero lo que cambió la app mientras tanto, y después el inglés: así lo nuevo de la app también se traduce.
+    await traerCambiosApp();
     $('#estado').textContent = 'Traduciendo al inglés...';
     await completarIngles();
     $('#estado').textContent = 'Guardando...';
-    // Link de la transmisión como lo dejó la persona en el panel, antes de traer lo que cambió la app:
-    // si es nuevo, al terminar se pregunta si avisar a todos. Por un link que puso la app no se pregunta.
-    const vivoPanel = datos.config.envivo_url;
-    const vivoAntes = cargadoApp ? cargadoApp.envivo : canon(null);
-    await traerCambiosApp();
     datos.actualizado = new Date().toISOString().slice(0, 10);
     // Ya no es "hecho desde la app": desde acá la versión de GitHub y la de la base son la misma.
     delete datos.origen;
@@ -3504,7 +3917,7 @@ async function guardar() {
     const texto = JSON.stringify(datos, null, 1);
     const r = await api(`contents/${ARCHIVO}`, {
       method: 'PUT',
-      body: JSON.stringify({ message: 'Panel: cambios del ' + new Date().toLocaleString('es-UY'), content: a64(texto), sha }),
+      body: JSON.stringify({ message: 'Panel: cambios del ' + new Date().toLocaleString('es-UY'), content: a64(texto), sha, author: FIRMA, committer: FIRMA }),
     });
     if (r.status === 409) throw new Error('Alguien guardó cambios antes. Recarga la página.');
     if (r.status === 401) throw new Error('La clave de GitHub dejó de funcionar. Reemplázala en la pestaña Seguridad y vuelve a guardar.');
@@ -3515,9 +3928,11 @@ async function guardar() {
     // La misma copia va a la base en línea, que la app escucha al instante.
     if (hayDb() && supa) $('#estado').textContent = 'Guardando en la base en línea...';
     const enLinea = await contenidoADb(JSON.parse(texto));
-    // Se pregunta después de terminar de guardar (y con el mensaje del guardado ya puesto).
-    // Si ese mismo link ya estaba puesto en la base (por ejemplo, lo prendió la app y ahí ya se preguntó), no se repite.
-    if (vivoEsNuevo(vivoPanel, vivo, vivoAntes) && vivoEnBase !== vivo) setTimeout(() => avisarEnVivo(vivo), 0);
+    // Se avisa después de terminar de guardar (y con el mensaje del guardado ya puesto).
+    // Si ese mismo link ya estaba puesto en la base (por ejemplo, lo prendió la app y ahí ya se avisó), no se repite.
+    // Si quedó un aviso esperando a que el link llegara a la base (vivoSinAviso), sale ahora.
+    const avisar = vivoEsNuevo(vivoPanel, vivo, vivoAntes) && vivoEnBase !== vivo;
+    if (avisar || (enLinea.estado === 'ok' && vivoSinAviso && vivoSinAviso === vivo)) setTimeout(() => avisarEnVivo(enLinea), 0);
     // Lo que se escribió mientras se guardaba no entró en este guardado: queda pendiente.
     if (version !== guardada) { $('#guardar').disabled = false; $('#estado').textContent = 'Guardado, pero hay cambios nuevos sin guardar.'; $('#estado').className = 'estado'; return true; }
     sucio = false;
@@ -3542,8 +3957,13 @@ async function guardarSoloDb() {
   guardando = true;
   $('#guardar').disabled = true;
   $('#estado').textContent = 'Guardando en la base en línea...'; $('#estado').className = 'estado';
-  try { mostrarGuardado(await contenidoADb(JSON.parse(JSON.stringify(datos)))); return true; }
-  finally { guardando = false; }
+  try {
+    const enLinea = await contenidoADb(JSON.parse(JSON.stringify(datos)));
+    mostrarGuardado(enLinea);
+    // El aviso de en vivo que quedó esperando a que el link llegara a la base.
+    if (enLinea.estado === 'ok' && vivoSinAviso && datos && vivoSinAviso === datos.config.envivo_url) setTimeout(() => avisarEnVivo(enLinea), 0);
+    return true;
+  } finally { guardando = false; }
 }
 
 // ---------- Sesión: bloqueo por intentos y cierre por inactividad ----------
@@ -3586,12 +4006,14 @@ function mostrarBloqueo(antes = '') {
   relojBloqueo = setInterval(paso, 1000);
 }
 
-// ---------- Sesión recordada ("Mantener la sesión abierta en esta compu") ----------
-// Las claves descifradas y la sesión de la base quedan guardadas en ESTE navegador, cifradas con una llave
-// AES que el navegador guarda en IndexedDB sin dejar que nadie la lea (no exportable). Así no se pide la
-// contraseña cada vez. Se borra al tocar "Salir" o después de 90 días sin entrar.
-const CLAVE_RECORDADO = 'carpaPanelSesion', DIAS_RECORDADO = 90;
-let recordar = false;
+// ---------- Sesión recordada ("Mantener la sesión abierta en esta computadora") ----------
+// Para volver a entrar sin la contraseña quedan en ESTE navegador, por 7 días contados desde que se entró con la
+// casilla marcada (no se alargan solos): la sesión de la base en línea (refresh_token), cifrada con una llave AES
+// que el navegador guarda en IndexedDB sin dejar que nadie la lea (no exportable), y la llave que abre la
+// configuración (también no exportable). La clave de GitHub no queda guardada: al volver se baja de nuevo de la base
+// y se abre con esa llave. Si se cambia la contraseña, esa llave ya no sirve. Todo se borra al tocar «Salir».
+const CLAVE_RECORDADO = 'carpaPanelSesion', DIAS_RECORDADO = 7;
+let recordar = false, recordadoHasta = 0;
 
 function baseLlaves() {
   return new Promise((ok, mal) => {
@@ -3601,30 +4023,40 @@ function baseLlaves() {
     p.onerror = () => mal(p.error);
   });
 }
-async function llaveRecordado(crear) {
+// Una operación sobre el almacén de llaves ('sesion': la que cifra lo guardado; 'sobre': la que abre la configuración).
+async function llaves(modo, fn) {
   const base = await baseLlaves();
-  const pedir = (modo, fn) => new Promise((ok, mal) => {
-    const t = base.transaction('llaves', modo), r = fn(t.objectStore('llaves'));
-    t.oncomplete = () => ok(r.result); t.onerror = () => mal(t.error);
-  });
   try {
-    let k = await pedir('readonly', (s) => s.get('sesion'));
-    if (!k && crear) {
-      k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-      await pedir('readwrite', (s) => s.put(k, 'sesion'));
-    }
-    return k || null;
+    return await new Promise((ok, mal) => {
+      const t = base.transaction('llaves', modo), r = fn(t.objectStore('llaves'));
+      t.oncomplete = () => ok(r.result); t.onerror = () => mal(t.error);
+    });
   } finally { base.close(); }
 }
+async function llaveRecordado(crear) {
+  let k = await llaves('readonly', (s) => s.get('sesion'));
+  if (!k && crear) {
+    k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    await llaves('readwrite', (s) => s.put(k, 'sesion'));
+  }
+  return k || null;
+}
+// Guarda (o pone al día, cuando se renueva la sesión de la base) lo necesario para volver a entrar.
 async function guardarRecordado() {
-  if (!recordar || !secretos) return;
+  if (!recordar || !secretos || !llaveSobre) return;
   try {
+    const hasta = recordadoHasta || (recordadoHasta = Date.now() + DIAS_RECORDADO * 864e5);
     const k = await llaveRecordado(true), iv = crypto.getRandomValues(new Uint8Array(12));
-    const texto = JSON.stringify({ secretos, refresh: supa ? supa.refresh : null, hasta: Date.now() + DIAS_RECORDADO * 864e5 });
+    const ls = llaveSobre;
+    await llaves('readwrite', (s) => s.put(ls.k, 'sobre'));
+    // Si mientras tanto se tocó «Salir» (o se cerró la sesión), no queda nada guardado.
+    if (!recordar) { await llaves('readwrite', (s) => s.delete('sobre')); return; }
+    const texto = JSON.stringify({ v: 2, refresh: supa ? supa.refresh : null, hasta, sal: ls.sal, iter: ls.iter });
     const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(texto));
     if (recordar) localStorage.setItem(CLAVE_RECORDADO, JSON.stringify({ iv: b64(iv), datos: b64(new Uint8Array(c)) }));
   } catch (e) {}
 }
+// Devuelve lo guardado ({ refresh, hasta, llave }), { viejo: true } si es del formato anterior, o null.
 async function leerRecordado() {
   try {
     const j = JSON.parse(localStorage.getItem(CLAVE_RECORDADO) || 'null');
@@ -3633,33 +4065,54 @@ async function leerRecordado() {
     if (!k) return null;
     const t = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(j.iv) }, k, deb64(j.datos));
     const s = JSON.parse(new TextDecoder().decode(t));
-    if (!s || !s.secretos || typeof s.secretos.github !== 'string' || !(s.hasta > Date.now())) return null;
-    return s;
+    if (!s || typeof s !== 'object') return null;
+    // El formato anterior guardaba la clave de GitHub (y la de Firebase): no se usa más.
+    if (s.v !== 2) return { viejo: true };
+    // Vencida, o con un vencimiento de más de 7 días (cambió la hora de la computadora o alguien tocó el dato).
+    if (!(s.hasta > Date.now()) || s.hasta > Date.now() + DIAS_RECORDADO * 864e5 + 60000) return null;
+    if (typeof s.sal !== 'string' || !Number.isInteger(s.iter)) return null;
+    const ls = await llaves('readonly', (x) => x.get('sobre'));
+    if (!ls) return null;
+    return { refresh: typeof s.refresh === 'string' && s.refresh ? s.refresh : null, hasta: s.hasta, llave: { k: ls, sal: s.sal, iter: s.iter } };
   } catch (e) { return null; }
 }
 async function olvidarRecordado() {
-  recordar = false;
+  recordar = false; recordadoHasta = 0;
   try { localStorage.removeItem(CLAVE_RECORDADO); } catch (e) {}
-  try {
-    const base = await baseLlaves();
-    await new Promise((ok) => { const t = base.transaction('llaves', 'readwrite'); t.objectStore('llaves').delete('sesion'); t.oncomplete = t.onerror = () => ok(); });
-    base.close();
-  } catch (e) {}
+  try { await llaves('readwrite', (s) => { s.delete('sobre'); return s.delete('sesion'); }); } catch (e) {}
 }
-// Al abrir la página: si hay una sesión recordada, entra sola.
+// Al abrir la página: si hay una sesión recordada, entra sola (con la sesión de la base y la llave guardadas).
 async function entrarRecordado() {
+  let habia = false;
+  try { habia = !!localStorage.getItem(CLAVE_RECORDADO); } catch (e) {}
+  if (!habia) return;
   const s = await leerRecordado();
-  if (!s) { if (localStorage.getItem(CLAVE_RECORDADO)) await olvidarRecordado(); return; }
   const est = $('#loginEstado'), boton = $('#entrar');
-  recordar = true; $('#recordarme').checked = true;
-  entrando = true; boton.disabled = true; est.textContent = 'Entrando...'; est.className = 'ayuda';
-  secretos = { github: s.secretos.github, firebase: s.secretos.firebase && typeof s.secretos.firebase === 'object' ? s.secretos.firebase : null };
-  formatoViejo = false; passCorta = false;
-  try { await abrirPanel(null, s.refresh); }
-  catch (e) {
-    secretos = null;
+  if (!s || s.viejo) {
     await olvidarRecordado();
-    est.textContent = e.vencida ? 'La clave de GitHub dejó de funcionar: entra con tu contraseña.' : e.message + ' Entra con tu contraseña.';
+    if (s && s.viejo && !entrando && !secretos) { est.textContent = 'Por seguridad, se cerró la sesión que estaba guardada en esta computadora: entra con tu contraseña.'; est.className = 'ayuda'; }
+    return;
+  }
+  // Si mientras tanto ya se empezó a entrar con la contraseña, no se mezcla.
+  if (entrando || secretos) return;
+  recordar = true; recordadoHasta = s.hasta; $('#recordarme').checked = true;
+  entrando = true; boton.disabled = true; est.textContent = 'Entrando...'; est.className = 'ayuda';
+  try {
+    if (s.refresh) await entrarDb(null, s.refresh);
+    const b = await buscarSobre();
+    if (!b.sobre) throw new Error(b.tabla === 'error' && b.error ? b.error.message : 'Se venció la sesión guardada.');
+    let sec;
+    try { sec = await abrirConLlave(b.sobre, s.llave); }
+    catch (e) { throw new Error('La contraseña cambió desde la última vez.'); }
+    secretos = sec; llaveSobre = s.llave; formatoViejo = false; passCorta = false; avisoClaves = null;
+    fuenteClaves = b.fuente; estadoTabla = b.tabla; motivoTabla = b.error ? b.error.message : '';
+    // Si la tabla ya existe pero está vacía (recién se corrió el SQL nuevo), la configuración pasa ahí.
+    await abrirPanel(b.fuente === 'archivo' && b.tabla === 'vacia' ? { viejo: b.sobre, llave: s.llave } : null);
+  } catch (e) {
+    secretos = null; llaveSobre = null;
+    salirDb();
+    await olvidarRecordado();
+    est.textContent = (e.vencida ? 'La clave de GitHub dejó de funcionar.' : e.message) + ' Entra con tu contraseña.';
     est.className = 'ayuda error';
   } finally { entrando = false; boton.disabled = false; }
 }
@@ -3685,10 +4138,19 @@ function vigilarSesion() {
     aviso.classList.remove('oculto');
   }, 1000);
 }
-function cerrarSesion() {
+// Con la sesión recordada no se cierra por inactividad, pero sí a los 7 días, aunque el panel siga abierto.
+function vigilarVencimiento() {
+  clearInterval(relojSesion);
+  relojSesion = setInterval(() => {
+    if (!secretos || !recordar || !recordadoHasta || Date.now() < recordadoHasta) return;
+    olvidarRecordado();
+    cerrarSesion('Pasaron los 7 días de la sesión guardada en esta computadora: entra de nuevo con tu contraseña.');
+  }, 60000);
+}
+function cerrarSesion(motivo = 'Se cerró la sesión después de 20 minutos sin actividad.') {
   if (sucio && datos) pendiente = { datos, sha };
-  secretos = null; accesoFcm = null; datos = null; sha = null; sucio = false; formatoViejo = false;
-  pararMuro(); salirDb(); muro = muroVacio(); camp = campVacio(); avisosDb = avisosVacio(); pintarAvisoDb();
+  secretos = null; llaveSobre = null; datos = null; sha = null; sucio = false; formatoViejo = false; avisoClaves = null; vivoSinAviso = null;
+  pararMuro(); salirDb(); muro = muroVacio(); camp = campVacio(); sacar = sacarVacio(); avisosDb = avisosVacio(); pintarAvisoDb(); pintarAvisoClaves();
   clearInterval(relojSesion);
   $('#avisoSesion').classList.add('oculto'); $('#modal').style.display = 'none'; alListo = null;
   $('#panel').classList.add('oculto'); $('#barra').classList.add('oculto'); $('#salir').classList.add('oculto');
@@ -3697,14 +4159,18 @@ function cerrarSesion() {
   cancelarPrimera();
   $('#pass').value = '';
   $('#login').classList.remove('oculto');
-  $('#loginEstado').textContent = 'Se cerró la sesión después de 20 minutos sin actividad.' + (pendiente ? ' Tus cambios sin guardar siguen en esta pestaña: entra de nuevo y guárdalos.' : '');
+  $('#loginEstado').textContent = motivo + (pendiente ? ' Tus cambios sin guardar siguen en esta pestaña: entra de nuevo y guárdalos.' : '');
   $('#loginEstado').className = 'ayuda';
 }
 
-async function abrirPanel(pass, refresh = null) {
-  // GitHub y la base en línea a la vez. Si la base falla, el panel abre igual y avisa qué falta.
-  muro = muroVacio(); camp = campVacio(); avisosDb = avisosVacio();
-  try { await Promise.all([cargar(), entrarDb(pass, refresh)]); } catch (e) { salirDb(); throw e; }
+// Abre el panel con la clave de GitHub ya descifrada (secretos). La base en línea ya se intentó antes (entrarDb):
+// si GitHub falla, el error sube y quien llamó decide qué hacer con esa sesión (con la clave vencida se sigue
+// usando para guardar la nueva). [migrar]: pasar la configuración de clave.json a la tabla (ver migrarClaves).
+async function abrirPanel(migrar = null) {
+  muro = muroVacio(); camp = campVacio(); avisosDb = avisosVacio(); sacar = sacarVacio();
+  await cargar();
+  if (migrar && supa) await migrarClaves(migrar);
+  else if (fuenteClaves === 'tabla') limpiarClaveJson();
   if (supa) {
     migracion = migrarAvisos();
     const s = sincronizarContenido();
@@ -3719,7 +4185,10 @@ async function abrirPanel(pass, refresh = null) {
   $('#login').classList.add('oculto');
   $('#panel').classList.remove('oculto'); $('#barra').classList.remove('oculto'); $('#salir').classList.remove('oculto');
   $('#loginEstado').textContent = '';
-  if (recordar) { clearInterval(relojSesion); guardarRecordado(); }
+  pintarAvisoClaves();
+  // Con el cifrado anterior no hay llave para guardar (hasta actualizarlo en Seguridad): se cierra como siempre.
+  if (recordar && !llaveSobre) recordar = false;
+  if (recordar) { guardarRecordado(); vigilarVencimiento(); }
   else { await olvidarRecordado(); vigilarSesion(); }
   pintarTabs(); pintar();
   repararTraducciones();
@@ -3727,7 +4196,9 @@ async function abrirPanel(pass, refresh = null) {
 }
 
 // ---------- Entrar ----------
-let modoPrimera = 'nueva', guardadosVencida = null, entrando = false, guardandoPrimera = false, passCorta = false;
+// destinoPrimera: dónde se guarda la configuración que se arma en "primera vez" ('tabla' o 'archivo').
+// passVerificada: con la clave de GitHub vencida, la contraseña ya se comprobó al entrar.
+let modoPrimera = 'nueva', destinoPrimera = 'archivo', passVerificada = false, entrando = false, guardandoPrimera = false, passCorta = false;
 
 async function entrar() {
   const est = $('#loginEstado'), boton = $('#entrar');
@@ -3738,37 +4209,77 @@ async function entrar() {
   if (!pass) { est.textContent = 'Escribe la contraseña.'; est.className = 'ayuda error'; return; }
   entrando = true;
   boton.disabled = true; est.textContent = 'Entrando...'; est.className = 'ayuda';
+  recordar = $('#recordarme').checked; recordadoHasta = 0;
+  secretos = null; llaveSobre = null; avisoClaves = null; motivoTabla = '';
+  // Para que el reloj de inactividad no cuente el rato que la página estuvo abierta antes de entrar.
+  ultimaActividad = Date.now();
+  // Contraseña incorrecta: cuenta para el bloqueo por intentos.
+  const incorrecta = () => {
+    salirDb();
+    anotarFallo();
+    if (espera()) { mostrarBloqueo('Contraseña incorrecta. '); return; }
+    est.textContent = 'Contraseña incorrecta.'; est.className = 'ayuda error';
+  };
   try {
-    const cifrada = await leerClaveCifrada();
-    if (!cifrada) { est.textContent = ''; mostrarPrimeraVez('nueva'); return; }
-    let abierto;
-    try { abierto = await abrirSecretos(cifrada, pass); } catch (e) {
-      anotarFallo();
-      if (espera()) { mostrarBloqueo('Contraseña incorrecta. '); return; }
-      throw new Error('Contraseña incorrecta.');
+    // 1) Primero la base en línea, con la contraseña: sin esa sesión nadie puede bajar la configuración de la tabla.
+    await entrarDb(pass);
+    // 2) Recién después, la configuración: de la tabla o, si todavía no está ahí, de clave.json (como antes).
+    let b = await buscarSobre();
+    if (!b.sobre) {
+      if (b.tabla === 'error') throw new Error('No se pudo leer la configuración guardada en la base en línea: ' + b.error.message);
+      if (b.tabla === 'sin-sesion') {
+        if (!supaRechazo) throw new Error(supaProblema || 'No se pudo conectar con la base en línea. Prueba de nuevo en un rato.');
+        // Supabase no aceptó la contraseña. Si la tabla de la configuración ya existe, lo guardado puede estar ahí:
+        // la contraseña está mal. Si todavía no existe, no hay nada guardado en ningún lado (como antes).
+        if (await hayTablaClaves()) return incorrecta();
+        b.tabla = 'no-existe';
+      }
+      // No hay nada guardado en ningún lado: se configura por primera vez.
+      destinoPrimera = b.tabla === 'vacia' ? 'tabla' : 'archivo';
+      estadoTabla = b.tabla;
+      est.textContent = '';
+      mostrarPrimeraVez('nueva');
+      return;
     }
+    let abierto = null;
+    try { abierto = await abrirSecretos(b.sobre, pass); } catch (e) {}
+    if (!abierto && b.fuente === 'tabla') {
+      // La base aceptó la contraseña, pero la configuración de la tabla no abre con ella. Si clave.json todavía
+      // está y abre, se sigue con ese y se vuelve a pasar a la tabla.
+      const viejo = await leerClaveCifrada().catch(() => null);
+      if (viejo) { try { abierto = await abrirSecretos(viejo, pass); b = { sobre: viejo, fuente: 'archivo', tabla: 'mala', ivTabla: b.sobre.iv }; } catch (e) {} }
+      if (!abierto) { salirDb(); throw new Error(`La base en línea aceptó la contraseña, pero la configuración guardada ahí está cifrada con otra. Si cambiaste la contraseña del usuario ${SUPA_EMAIL} directamente en Supabase, vuelve a ponerle la anterior y entra con esa.`); }
+    }
+    if (!abierto) return incorrecta();
     limpiarFallos();
-    secretos = abierto.secretos; formatoViejo = abierto.viejo; passCorta = pass.length < 10;
-    recordar = $('#recordarme').checked;
-    try { await abrirPanel(pass); } catch (e) {
-      secretos = null;
-      if (!e.vencida) throw e;
-      guardadosVencida = abierto.secretos;
+    secretos = abierto.secretos; formatoViejo = abierto.viejo; llaveSobre = abierto.llave; passCorta = pass.length < 16;
+    fuenteClaves = b.fuente; estadoTabla = b.tabla; motivoTabla = b.error ? b.error.message : '';
+    // Si la tabla ya existe pero está vacía (recién se corrió el SQL nuevo), la configuración pasa ahí.
+    const migrar = b.fuente === 'archivo' && (b.tabla === 'vacia' || b.tabla === 'mala') ? { viejo: b.sobre, pass, ivTabla: b.ivTabla || null } : null;
+    try { await abrirPanel(migrar); } catch (e) {
+      secretos = null; llaveSobre = null;
+      if (!e.vencida) { salirDb(); throw e; }
+      // La contraseña está bien pero la clave de GitHub venció: se pega una nueva (la sesión de la base sigue).
+      passVerificada = true;
+      // Si la tabla ya existe pero está vacía, la clave nueva va directo ahí (así no queda otra copia en GitHub).
+      destinoPrimera = fuenteClaves === 'archivo' && estadoTabla === 'vacia' && supa ? 'tabla' : fuenteClaves;
       est.textContent = '';
       mostrarPrimeraVez('vencida');
     }
   } catch (e) {
-    secretos = null;
+    secretos = null; llaveSobre = null;
+    salirDb();
     est.textContent = e.message; est.className = 'ayuda error';
   } finally { entrando = false; if (!espera()) boton.disabled = false; }
 }
 
 function mostrarPrimeraVez(modo) {
   modoPrimera = modo;
+  const donde = destinoPrimera === 'tabla' ? 'en la base en línea' : 'en GitHub';
   $('#primeraTitulo').textContent = modo === 'nueva' ? 'Configurar el panel (una sola vez)' : 'La clave de GitHub dejó de funcionar';
   $('#primeraAyuda').textContent = modo === 'nueva'
-    ? 'Todavía no hay nada configurado. El panel guarda los cambios en GitHub con una clave que solo puede tocar este repositorio. La pegas acá una vez y queda guardada cifrada con la contraseña que escribiste arriba. Después se entra solo con la contraseña.'
-    : 'La contraseña está bien, pero la clave de GitHub venció o la borraron. Crea una nueva y pégala acá: se guarda cifrada con la misma contraseña.';
+    ? `Todavía no hay nada configurado. El panel guarda los cambios en GitHub con una clave que solo puede tocar este repositorio. La pegas aquí una vez y queda guardada ${donde}, cifrada con la contraseña que escribiste arriba. Después se entra solo con la contraseña.` + (supa ? '' : ' La contraseña tiene que tener 16 caracteres o más, sin espacios.')
+    : 'La contraseña está bien, pero la clave de GitHub venció o la borraron. Crea una nueva y pégala aquí: se guarda cifrada con la misma contraseña.';
   $('#pasosToken').replaceChildren(pasosToken());
   $('#cajaPass2').classList.toggle('oculto', modo !== 'nueva');
   $('#pass').readOnly = modo === 'vencida';
@@ -3778,7 +4289,7 @@ function mostrarPrimeraVez(modo) {
 }
 
 function cancelarPrimera() {
-  guardadosVencida = null;
+  passVerificada = false;
   $('#primeraVez').classList.add('oculto'); $('#entrar').classList.remove('oculto');
   $('#pass').readOnly = false;
   $('#token').value = ''; $('#pass2').value = ''; $('#primeraEstado').textContent = '';
@@ -3791,25 +4302,60 @@ async function guardarPrimera() {
   guardandoPrimera = true;
   boton.disabled = true;
   try {
+    const aTabla = destinoPrimera === 'tabla';
     if (modoPrimera === 'nueva') {
-      if (pass.length < 10) throw new Error('La contraseña tiene que tener al menos 10 caracteres. Cámbiala arriba.');
+      // Si la base en línea ya aceptó esta contraseña, ya existe (es la del usuario del panel): no se cambia aquí.
+      const mal = supa ? '' : problemaPassNueva(pass);
+      if (mal) throw new Error(mal + ' Cámbiala arriba.');
       if ($('#pass2').value !== pass) throw new Error('Las dos contraseñas no coinciden.');
-    } else if (!guardadosVencida) throw new Error('Vuelve a escribir la contraseña y toca Entrar.');
+    } else if (!passVerificada) throw new Error('Vuelve a escribir la contraseña y toca Entrar.');
+    if (aTabla && !supa) throw new Error('Se cortó la sesión con la base en línea. Recarga la página y entra de nuevo.');
     validarToken(token);
     est.textContent = 'Probando la clave...';
     await probarToken(token);
-    const vieja = await leerClaveCifrada();
-    if (modoPrimera === 'nueva' && vieja) throw new Error('Ya hay una configuración guardada. Recarga la página y entra con tu contraseña.');
-    const nuevos = { github: token, firebase: modoPrimera === 'vencida' ? guardadosVencida.firebase : null };
     est.textContent = 'Guardando cifrado...';
-    await escribirClave(nuevos, pass, vieja && vieja.sha);
-    secretos = nuevos; formatoViejo = false; passCorta = pass.length < 10;
+    const ls = await nuevaLlave(pass);
+    const sobre = await cifrarConLlave(JSON.stringify({ github: token, firebase: null }), ls);
+    // Antes de guardar se vuelve a mirar lo que hay: la primera vez no puede pisar nada, y con la clave vencida
+    // la contraseña tiene que seguir abriendo lo guardado.
+    const confirmar = async (j) => { try { await abrirSecretos(j, pass); } catch (e) { throw new Error('La configuración guardada cambió. Recarga la página y entra de nuevo.'); } };
+    let migrar = null;
+    if (aTabla) {
+      const t = await leerSobreTabla();
+      if (modoPrimera === 'nueva' && t.estado !== 'vacia') throw new Error('Ya hay una configuración guardada. Recarga la página y entra con tu contraseña.');
+      if (modoPrimera === 'vencida') {
+        // Si la tabla todavía está vacía, lo guardado está en clave.json (se borra solo al abrir el panel).
+        const guardado = t.estado === 'vacia' ? await leerClaveCifrada() : t.sobre;
+        if (!guardado) throw new Error('No encontré la configuración guardada. Recarga la página y entra de nuevo.');
+        await confirmar(guardado);
+      }
+      await escribirSobreTabla(sobre, modoPrimera === 'vencida' && t.estado === 'ok' ? t.sobre.iv : null);
+      // Se vuelve a leer y a abrir, para estar seguros de que quedó bien guardada.
+      const control = await leerSobreTabla();
+      let bien = false;
+      try { bien = control.estado === 'ok' && control.sobre.iv === sobre.iv && (await abrirConLlave(control.sobre, ls)).github === token; } catch (e) {}
+      if (!bien) throw new Error('La configuración no quedó bien guardada en la base en línea. Prueba de nuevo.');
+    } else {
+      const vieja = await leerClaveCifrada();
+      if (modoPrimera === 'nueva' && vieja) throw new Error('Ya hay una configuración guardada. Recarga la página y entra con tu contraseña.');
+      if (modoPrimera === 'vencida') {
+        if (!vieja) throw new Error('No encontré la configuración guardada. Recarga la página y entra de nuevo.');
+        await confirmar(vieja);
+      }
+      const nuevoSha = await escribirClave(sobre, vieja && vieja.sha, token);
+      // Si la tabla ya existe y está vacía, la configuración nueva pasa ahí al abrir el panel.
+      if (supa && estadoTabla === 'vacia' && nuevoSha) migrar = { viejo: { ...sobre, sha: nuevoSha }, pass };
+    }
+    ultimaActividad = Date.now();
+    secretos = { github: token }; formatoViejo = false; llaveSobre = ls; fuenteClaves = aTabla ? 'tabla' : 'archivo';
+    if (aTabla) estadoTabla = 'ok';
+    passCorta = pass.length < 16;
     recordar = $('#recordarme').checked;
     est.textContent = '';
-    await abrirPanel(pass);
+    await abrirPanel(migrar);
   } catch (e) {
     if (!$('#panel').classList.contains('oculto')) return;
-    secretos = null;
+    secretos = null; llaveSobre = null;
     est.textContent = e.message; est.className = 'ayuda error';
   } finally { guardandoPrimera = false; boton.disabled = false; }
 }
@@ -3823,7 +4369,7 @@ async function salir() {
   $('#salir').disabled = true;
   pararMuro();
   const cierre = salirDb();
-  secretos = null; accesoFcm = null; guardadosVencida = null; datos = null; sucio = false; pendiente = null;
+  secretos = null; llaveSobre = null; passVerificada = false; datos = null; sucio = false; pendiente = null; vivoSinAviso = null;
   try { sessionStorage.removeItem('clave'); } catch (e) {}
   await olvidarRecordado();
   // Espera (como mucho 3 segundos) a que Supabase cierre la sesión antes de recargar la página.
@@ -3847,7 +4393,8 @@ async function salir() {
   $('#token').addEventListener('keydown', enter(guardarPrimera));
   $('#pass2').addEventListener('keydown', enter(guardarPrimera));
   $('#guardarPrimera').addEventListener('click', guardarPrimera);
-  $('#cancelarPrimera').addEventListener('click', cancelarPrimera);
+  // Al cancelar, también se cierra la sesión de la base que se abrió con la contraseña.
+  $('#cancelarPrimera').addEventListener('click', () => { cancelarPrimera(); if (!secretos) salirDb(); });
   $('#guardar').addEventListener('click', guardar);
   $('#salir').addEventListener('click', salir);
   ['pointerdown', 'keydown', 'mousemove', 'wheel', 'touchstart', 'scroll'].forEach((ev) => window.addEventListener(ev, actividad, { passive: true, capture: true }));

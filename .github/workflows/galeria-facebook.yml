@@ -1,17 +1,12 @@
-# Galería de la app: cada hora copia las fotos de la página de Facebook de la Carpa (scripts/galeria_facebook.py).
+# Galería de la app: copia las fotos de la página de Facebook de la Carpa (scripts/galeria_facebook.py).
+# Desde el 23/12/2026 NO corre sola: las fotos nuevas se eligen a mano (app en modo administrador > Galería > +).
+# Correrla a mano trae TODAS las de Facebook. Las que se sacaron desde el panel siguen sin verse en la app.
 # Necesita el secreto FB_PAGE_TOKEN (Settings > Secrets and variables > Actions). Se puede correr a mano desde
 # la pestaña Actions > "Galería desde Facebook" > Run workflow.
 name: Galería desde Facebook
 
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/galeria-facebook.yml'
-      - 'scripts/galeria_facebook.py'
 
 permissions:
   contents: write
@@ -25,17 +20,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Solo corre el script aprobado: el token del panel puede cambiar scripts/, pero no este archivo.
+      # CADA VEZ QUE SE CAMBIE scripts/galeria_facebook.py HAY QUE ACTUALIZAR ESTA HUELLA, o la acción se frena.
+      # Es el sha256 del archivo con finales de línea LF, como queda en GitHub. Para sacarla en la PC (carpeta del repo):
+      #   python -c "import hashlib;print(hashlib.sha256(open('scripts/galeria_facebook.py','rb').read().replace(b'\r\n',b'\n')).hexdigest())"
+      - name: Revisar que el script sea el aprobado
+        run: echo "c38199cbd86291bea7ce46b3a16c52894a6de3989a6628a2851c0f53f661821b  scripts/galeria_facebook.py" | sha256sum -c -
+
+      # -I: Python no carga nada de la carpeta del repo (por ejemplo, un scripts/json.py), solo su biblioteca.
       - name: Traer las fotos de Facebook
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
-        run: python3 scripts/galeria_facebook.py
+        run: python3 -I scripts/galeria_facebook.py
 
       - name: Guardar si cambió algo
         run: |
-          git config user.name "Galería automática"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "CorApps"
+          git config user.email "noreply@carpadelencuentro.github.io"
           git add -A galeria.json
           if [ -d fotos/galeria ]; then git add -A fotos/galeria; fi
           if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
